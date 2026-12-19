@@ -98,10 +98,10 @@ ol li{margin:6px 0}
 <ol>
 <li>Eén iemand start een nieuw spel en kiest de instellingen.</li>
 <li>De rest opent deze website op z'n eigen telefoon en vult de code in, of tikt op de gedeelde link.</li>
-<li>Bij elke vraag stem je stiekem op wie het best past. Op jezelf stemmen mag ook.</li>
-<li>Wie de meeste stemmen krijgt, drinkt 2 slokken (4 bij een unanieme uitslag) als het drankspel aanstaat.</li>
-<li>Stemde je op de "winnaar", dan krijg je een punt. Wie aan het eind de meeste punten heeft, kent de groep het best.</li>
-<li>Stemt iedereen op iemand anders? Dan krijgt niemand een punt en drinkt iedereen met een stem 1 slok.</li>
+<li>Bij elke vraag heb je 20 seconden om stiekem te stemmen op wie het best past. Op jezelf stemmen mag ook.</li>
+<li>Met het drankspel aan drinkt wie de meeste stemmen krijgt 2 slokken (4 als het unaniem is). Stemt iedereen op iemand anders, dan drinkt iedereen met een stem 1 slok.</li>
+<li>Niet op tijd gestemd terwijl het drankspel aanstaat? Dan gaat het alarm af en moet je atten.</li>
+<li>Aan het eind is er geen winnaar: iedereen krijgt een titel.</li>
 </ol>
 <p class="small">Niemand heeft een account nodig. Het spel loopt via een gratis openbare server; alleen namen en stemmen gaan daarheen, en die worden na twee dagen gewist. Drink met mate: water of fris telt ook.</p>
 </details>
@@ -158,6 +158,13 @@ ol li{margin:6px 0}
 .voted .face.on{opacity:1}
 .hostbar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
 .note{text-align:center;font-weight:800;margin:0}
+.timer{display:flex;align-items:center;gap:10px;margin:-6px 0 14px}
+.timer b{font-family:var(--fd);font-weight:400;font-size:30px;min-width:2ch;text-align:center;line-height:1}
+.tbar{flex:1;height:14px;border:3px solid var(--line);border-radius:99px;background:var(--card);overflow:hidden}
+.tbar i{display:block;height:100%;background:var(--ink);transition:width .25s linear}
+.timer.low b{color:var(--hot)}
+.timer.low .tbar i{background:var(--hot)}
+.pick:disabled{opacity:.5;cursor:default}
 </style>
 <div id="playBox"></div>
 </section>
@@ -172,6 +179,7 @@ ol li{margin:6px 0}
 .win p{margin:6px 0 0;font-weight:800;font-size:17px}
 @keyframes pop{from{transform:scale(.6) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
 .drink{background:var(--ink);color:var(--bg);border-radius:18px;padding:14px 16px;font-weight:900;font-size:20px;text-align:center;margin:0 0 18px}
+.drink.atten-line{background:var(--hot);color:#fff}
 .bars{display:grid;gap:10px}
 .brow{display:grid;grid-template-columns:34px minmax(0,7.5em) minmax(0,1fr) 2ch;align-items:center;gap:8px;font-weight:900}
 .brow .face{width:34px;height:34px}
@@ -215,8 +223,16 @@ ol li{margin:6px 0}
 #toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:900;padding:12px 18px;border-radius:16px;max-width:min(92vw,460px);text-align:center;z-index:9;box-shadow:4px 4px 0 var(--hot)}
 </style>
 <div id="toast" role="status" hidden></div>
+<style>
+#atten{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:var(--hot);color:#fff;text-align:center;padding:24px;animation:flash 1s steps(1) infinite}
+@keyframes flash{50%{background:#1d1020}}
+.atten-big{font-family:var(--fd);font-size:clamp(60px,21vw,140px);line-height:.95}
+#atten p{font-weight:900;font-size:20px;margin:12px auto 24px;max-width:22ch}
+#atten .btn{background:#fff;color:#1d1020;max-width:320px;margin:0 auto}
+</style>
+<div id="atten" role="alertdialog" aria-label="Atten" hidden><div><div class="atten-big">ATTEN!</div><p>Je stemde niet binnen 20 seconden. Glas aan je mond, iedereen kijkt.</p><button class="btn" data-a="attendone">Gedaan</button></div></div>
 
-<script src="questions.js"></script>
-<script src="game.js"></script>
+<script src="questions.js?v=3"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>
