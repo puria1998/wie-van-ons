@@ -62,7 +62,7 @@ const MQV = window.WVO_MQTT_V || 5;
 const LIBS = ['https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js', 'https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js'];
 const PRE = 'wievanons-v1/';
 const LIMIT = 20000; /* 20 seconden per vraag */
-const S = { pid: null, name: '', code: null, game: null, players: {}, shown: 'home', pend: null, arKey: null, adv: null, ready: false, entering: false, wl: null, qSeen: {}, upKey: null, tKey: null };
+const S = { pid: null, name: '', code: null, game: null, players: {}, shown: 'home', pend: null, arKey: null, adv: null, ready: false, entering: false, wl: null, qSeen: {}, upKey: null, tKey: null, visSince: Date.now() };
 const N = { c: null, bi: 0, ok: false, waiters: [], lastG: {} };
 const LINES = {
   one: ['De groep heeft gesproken.', 'Ontkennen heeft geen zin.', 'Het is officieel.', 'Eerlijk is eerlijk.', 'Wie zwijgt, stemt toe.', 'Niks aan te doen.', 'Dit gaat in de notulen.', 'Geen verrassing eigenlijk.'],
@@ -89,18 +89,29 @@ function needName() {
 }
 let rt = 0;
 function schedule() { if (!rt) rt = setTimeout(() => { rt = 0; try { render(); } catch (e) { console.error(e); } }, 20); }
-/* De klok loopt vanaf het moment dat de host de vraag startte, maar nooit langer dan 20 s nadat jij hem zag. */
+/* Elke telefoon telt 20 s vanaf het moment dat hij de vraag zelf zag, met zijn eigen klok.
+   Zo maakt een telefoon met een verkeerde klok niets uit. De sleutel hoort bij dit ene spel, dus een
+   nieuw spel in hetzelfde tabblad begint altijd met een verse klok. */
+const qKey = g => `${g.code}-${g.created}-${g.r}-${g.i}`;
 function deadline(g) {
-  const key = g.r + '-' + g.i;
-  const seen = S.qSeen[key] || (S.qSeen[key] = Date.now());
-  const d = (g.qAt || seen) + LIMIT;
-  return Math.min(Math.max(d, seen + 3000), seen + LIMIT);
+  const key = qKey(g);
+  let seen = S.qSeen[key];
+  if (!seen) {
+    let st = null;
+    try { st = JSON.parse(ls.get('wvo-seen') || 'null'); } catch {}
+    const now = Date.now();
+    seen = st && st.k === key && typeof st.t === 'number' && st.t <= now && now - st.t < 10 * LIMIT ? st.t : now;
+    S.qSeen[key] = seen; ls.set('wvo-seen', JSON.stringify({ k: key, t: seen }));
+  }
+  return seen + LIMIT;
 }
 function timeLeft(g) { return Math.max(0, deadline(g) - Date.now()); }
+/* Na het ontgrendelen van een telefoon kan de spelstand even verouderd zijn: dan niets beslissen voor anderen. */
+const awake = () => !document.hidden && Date.now() - S.visSince > 8000;
 function tick() {
   const g = S.game;
   if (!S.code || !g || g.status !== 'q') return;
-  const key = g.r + '-' + g.i, left = timeLeft(g);
+  const key = qKey(g), left = timeLeft(g);
   const n = $('tnum'), b = $('tbar');
   if (n) { n.textContent = Math.ceil(left / 1000); n.parentNode.classList.toggle('low', left <= 5000); }
   if (b) b.style.width = (left / LIMIT) * 100 + '%';
@@ -108,7 +119,14 @@ function tick() {
   if (S.upKey !== key) { S.upKey = key; schedule(); }
   if (S.tKey !== key) {
     S.tKey = key;
-    setTimeout(() => { const c = S.game; if (c && c.status === 'q' && c.r === g.r && c.i === g.i) setGame({ status: 'reveal', timeUp: true }); }, g.host === S.pid ? 200 : 4000);
+    /* De host sluit de vraag (met een seconde speling voor late stemmen). Een ander doet dat alleen als de host het ruim laat liggen. */
+    const host = g.host === S.pid;
+    setTimeout(() => {
+      const c = S.game;
+      if (!c || c.status !== 'q' || qKey(c) !== key) return;
+      if (!host && !awake()) { S.tKey = null; return; }
+      setGame({ status: 'reveal', timeUp: true });
+    }, host ? 1000 : 12000);
   }
 }
 
@@ -267,7 +285,7 @@ async function joinGame(raw, resume) {
 }
 async function enter(code, g, fresh) {
   S.entering = true;
-  S.code = code; S.game = g; S.players = {}; S.pend = null; S.arKey = null; S.adv = null;
+  S.code = code; S.game = g; S.players = {}; S.pend = null; S.arKey = null; S.adv = null; S.qSeen = {}; S.upKey = null; S.tKey = null;
   ls.set('wvo-code', code); ls.set('wvo-name', S.name); setHash(code);
   render();
   await new Promise(res => {
@@ -500,9 +518,16 @@ function rQ(g) {
   if (g.host === S.pid) h += `<div class="hostbar"><button class="btn" data-a="reveal">${voted.length < ps.length ? 'Uitslag nu tonen' : 'Uitslag tonen'}</button><button class="btn alt" data-a="skip">Overslaan</button></div>`;
   else h += `<p class="note">De uitslag komt zodra iedereen heeft gestemd of de tijd op is.</p>`;
   $('playBox').innerHTML = h; show('play');
-  if (ps.length && voted.length >= ps.length && S.arKey !== key) {
-    S.arKey = key;
-    setTimeout(() => { const n = S.game; if (n && n.status === 'q' && n.r === g.r && n.i === g.i) setGame({ status: 'reveal', timeUp: false }); }, g.host === S.pid ? 900 : 6000);
+  const qk = qKey(g);
+  if (ps.length && voted.length >= ps.length && S.arKey !== qk) {
+    S.arKey = qk;
+    const host = g.host === S.pid;
+    setTimeout(() => {
+      const n = S.game;
+      if (!n || n.status !== 'q' || qKey(n) !== qk) return;
+      if (!host && !awake()) { S.arKey = null; schedule(); return; }
+      setGame({ status: 'reveal', timeUp: false });
+    }, host ? 900 : 6000);
   }
 }
 function rReveal(g) {
@@ -572,7 +597,9 @@ $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') joinGame($
 $('name').addEventListener('input', () => { S.name = $('name').value.trim(); ls.set('wvo-name', S.name); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
+  S.visSince = Date.now();
   if (N.c && !N.ok) { try { N.c.reconnect(); } catch {} }
+  else if (S.code) askState(S.code);
   wake();
 });
 addEventListener('hashchange', () => { const hc = hashCode(); if (hc && hc !== S.code && !S.code) { $('codeIn').value = hc; if ($('name').value.trim()) joinGame(hc); } });
