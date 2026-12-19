@@ -1,0 +1,487 @@
+const FACE_COLORS = ['#ff6b6b','#4dabf7','#ffa94d','#f783ac','#20c997','#9775fa','#74c0fc','#ff922b','#63e6be','#e599f7','#a9e34b','#ff8787'];
+function hashStr(s) {
+  let h = 2166136261;
+  for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return h >>> 0;
+}
+function faceParts(seed, o = {}) {
+  const h = hashStr(seed);
+  const p = (n, s) => (h >>> s) % n;
+  return {
+    col: o.col || FACE_COLORS[p(FACE_COLORS.length, 0)],
+    hair: o.hair ?? p(6, 4), eyes: o.eyes ?? p(4, 8), nose: o.nose ?? p(3, 11),
+    mouth: o.mouth ?? p(4, 14), cheeks: o.cheeks ?? p(2, 17)
+  };
+}
+function faceInner(seed, o = {}) {
+  const f = faceParts(seed, o), k = '#1d1020';
+  const st = `stroke="${k}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"`;
+  const back = f.hair === 3 ? `<circle cx="32" cy="9" r="8" fill="${k}"/>`
+    : f.hair === 4 ? `<circle cx="17" cy="16" r="8" fill="${k}"/><circle cx="32" cy="10" r="9" fill="${k}"/><circle cx="47" cy="16" r="8" fill="${k}"/>` : '';
+  const front = f.hair === 1 ? `<path d="M25 13 q3 -9 7 -1 q3 -8 7 1" fill="none" ${st}/>`
+    : f.hair === 2 ? `<path d="M8.5 31 a23.5 23.5 0 0 1 47 0 q-12 -9 -23.5 -7 q-12 -2 -23.5 7z" fill="${k}"/>`
+    : f.hair === 5 ? `<path d="M10 27 q22 -12 44 0" fill="none" stroke="${k}" stroke-width="6" stroke-linecap="round"/>` : '';
+  const eyes = [
+    `<circle cx="24" cy="31" r="3.4" fill="${k}"/><circle cx="40" cy="31" r="3.4" fill="${k}"/>`,
+    `<circle cx="24" cy="30" r="6.5" fill="#fff" ${st} stroke-width="2.5"/><circle cx="40" cy="30" r="6.5" fill="#fff" ${st} stroke-width="2.5"/><circle cx="25.5" cy="31" r="3" fill="${k}"/><circle cx="41.5" cy="31" r="3" fill="${k}"/>`,
+    `<path d="M19 32 h10 M35 32 h10" ${st}/>`,
+    `<circle cx="24" cy="31" r="3.4" fill="${k}"/><path d="M35 32 q5 -5 10 0" fill="none" ${st}/>`
+  ][f.eyes];
+  const nose = [
+    `<ellipse cx="32" cy="39" rx="3" ry="2.6" fill="rgba(0,0,0,.2)"/>`,
+    `<ellipse cx="32" cy="39" rx="5" ry="4" fill="rgba(0,0,0,.14)" ${st} stroke-width="2.5"/>`,
+    `<ellipse cx="32" cy="39.5" rx="8.5" ry="6.5" fill="rgba(0,0,0,.12)" ${st} stroke-width="2.5"/>`
+  ][f.nose];
+  const mouth = [
+    `<path d="M25 49 q7 6 14 0" fill="none" ${st}/>`,
+    `<path d="M24 48 q8 10 16 0z" fill="${k}" ${st} stroke-width="2"/>`,
+    `<path d="M27 50 h10" ${st}/>`,
+    `<ellipse cx="32" cy="50.5" rx="3.2" ry="3.8" fill="${k}"/>`
+  ][f.mouth];
+  const cheeks = f.cheeks ? `<circle cx="16" cy="42" r="3.6" fill="#ff4d79" opacity=".45"/><circle cx="48" cy="42" r="3.6" fill="#ff4d79" opacity=".45"/>` : '';
+  return `${back}<circle cx="32" cy="34" r="24" fill="${f.col}" stroke="${k}" stroke-width="3"/>${front}${cheeks}${eyes}${nose}${mouth}`;
+}
+function face(seed, o, cls = '') {
+  return `<svg class="face ${cls}" viewBox="0 0 64 64" aria-hidden="true">${faceInner(seed, o || {})}</svg>`;
+}
+{
+const Q = [];
+QCATS.forEach(c => c.q.forEach(t => Q.push({ c: c.id, t })));
+const CAT = Object.fromEntries(QCATS.map(c => [c.id, c]));
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+
+/* Realtime via een openbare MQTT-server: elk spel en elke speler is één "retained" bericht. */
+const BROKERS = window.WVO_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const MQV = window.WVO_MQTT_V || 5;
+const LIBS = ['https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js', 'https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js'];
+const PRE = 'wievanons-v1/';
+const S = { pid: null, name: '', code: null, game: null, players: {}, shown: 'home', pend: null, arKey: null, adv: null, ready: false, entering: false, wl: null };
+const N = { c: null, bi: 0, ok: false, waiters: [] };
+const LINES = {
+  one: ['De groep heeft gesproken.', 'Ontkennen heeft geen zin.', 'Het is officieel.', 'Eerlijk is eerlijk.', 'Wie zwijgt, stemt toe.', 'Niks aan te doen.', 'Dit gaat in de notulen.', 'Geen verrassing eigenlijk.'],
+  unan: ['Unaniem. Geen discussie mogelijk.', 'Iedereen is het eens. Sorry!', 'Dat was niet eens spannend.'],
+  tie: ['Gedeelde eerste plaats.', 'Gelijkspel! Samen uit, samen thuis.', 'De groep kon niet kiezen.'],
+  split: ['Iedereen stemde op iemand anders. Wat een chaos.', 'Niemand is het met elkaar eens. Typisch.', 'Kennen jullie elkaar eigenlijk wel?']
+};
+const pickLine = (arr, key) => arr[hashStr(key) % arr.length];
+
+function toast(m) {
+  const t = $('toast'); t.textContent = m; t.hidden = false;
+  clearTimeout(S.tt); S.tt = setTimeout(() => { t.hidden = true; }, 3600);
+}
+function setStatus(m, err) { const s = $('status'); s.textContent = m; s.className = 'status' + (err ? ' err' : ''); }
+function homeButtons(on) { document.querySelectorAll('#home [data-a=new], #home [data-a=join]').forEach(b => { b.disabled = !on; }); }
+function genCode() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let c = ''; for (let i = 0; i < 4; i++) c += L[Math.floor(Math.random() * L.length)]; return c; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function hashCode() { const m = location.hash.match(/^#([A-Za-z]{4})$/); return m ? m[1].toUpperCase() : null; }
+function setHash(code) { try { history.replaceState(null, '', code ? '#' + code : location.pathname + location.search); } catch {} }
+function needName() {
+  S.name = $('name').value.trim();
+  if (!S.name) { toast('Vul eerst je naam in'); $('name').focus(); return false; }
+  ls.set('wvo-name', S.name); return true;
+}
+let rt = 0;
+function schedule() { if (!rt) rt = setTimeout(() => { rt = 0; try { render(); } catch (e) { console.error(e); } }, 20); }
+
+/* ---------- verbinding ---------- */
+function loadLib(urls, i = 0) {
+  if (window.mqtt) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = urls[i];
+    s.onload = () => res();
+    s.onerror = () => (i + 1 < urls.length ? loadLib(urls, i + 1).then(res, rej) : rej(new Error('lib')));
+    document.head.appendChild(s);
+  });
+}
+function setNet(on) { const n = $('net'); n.dataset.on = on ? '1' : '0'; n.textContent = on ? 'online' : 'offline'; }
+function openBroker(bi) {
+  return new Promise(res => {
+    if (N.c) { const old = N.c; N.c = null; try { old.end(true); } catch {} }
+    N.bi = bi; N.ok = false; setNet(false);
+    let c;
+    try { c = window.mqtt.connect(BROKERS[bi], { clientId: 'wvo_' + Math.random().toString(36).slice(2, 12), clean: true, keepalive: 30, reconnectPeriod: 2500, connectTimeout: 9000, protocolVersion: MQV }); }
+    catch { res(false); return; }
+    N.c = c;
+    let done = false;
+    const fin = v => { if (!done) { done = true; clearTimeout(t); res(v); } };
+    const t = setTimeout(() => fin(false), 10000);
+    c.on('connect', () => {
+      if (N.c !== c) return;
+      N.ok = true; setNet(true);
+      if (!S.ready) { S.ready = true; homeButtons(true); if ($('status').classList.contains('err')) setStatus(''); }
+      fin(true);
+    });
+    c.on('close', () => { if (N.c === c) { N.ok = false; setNet(false); } });
+    c.on('message', (topic, buf) => { if (N.c === c) onMsg(topic, buf); });
+    c.on('error', () => {});
+  });
+}
+function validGame(g) { return g && typeof g.code === 'string' && Array.isArray(g.order) && Array.isArray(g.cats) && typeof g.status === 'string' && typeof g.created === 'number'; }
+function onMsg(topic, buf) {
+  if (!topic.startsWith(PRE)) return;
+  const [code, kind, id] = topic.slice(PRE.length).split('/');
+  let d = null;
+  if (buf && buf.length) {
+    try { d = JSON.parse(new TextDecoder().decode(buf)); } catch { return; }
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return;
+  }
+  if (kind === 'g') {
+    if (d && !validGame(d)) return;
+    N.waiters.filter(w => w.code === code).forEach(w => w.f(d));
+    if (code !== S.code) return;
+    if (!d) { leaveLocal('Dit spel bestaat niet meer'); return; }
+    S.game = d;
+  } else if (kind === 'p' && id && code === S.code) {
+    if (d) { if (typeof d.name !== 'string') return; if (!d.votes || typeof d.votes !== 'object') d.votes = {}; S.players[id] = d; }
+    else delete S.players[id];
+  } else return;
+  schedule();
+}
+function pub(sub, obj) {
+  if (!N.c) return;
+  const opts = { qos: 1, retain: true };
+  if (obj && MQV === 5) opts.properties = { messageExpiryInterval: 172800 };
+  N.c.publish(PRE + sub, obj ? JSON.stringify(obj) : '', opts, err => { if (err) toast('Versturen lukte niet. Check je verbinding.'); });
+}
+function fetchGame(code, ms = 3500) {
+  return new Promise(res => {
+    const topic = PRE + code + '/g';
+    let t1, t2;
+    const w = { code, f: g => end(g) };
+    const end = g => {
+      clearTimeout(t1); clearTimeout(t2);
+      N.waiters = N.waiters.filter(x => x !== w);
+      if (code !== S.code && N.c) { try { N.c.unsubscribe(topic); } catch {} }
+      res(g || null);
+    };
+    if (!N.c || !N.ok) { res(null); return; }
+    N.waiters.push(w);
+    t1 = setTimeout(() => end(null), ms);
+    N.c.subscribe(topic, { qos: 1 }, () => { t2 = setTimeout(() => end(null), 1200); });
+  });
+}
+async function findGame(code) {
+  let g = await fetchGame(code);
+  if (g || BROKERS.length < 2) return g;
+  const here = N.bi;
+  if (await openBroker(1 - here)) { g = await fetchGame(code); if (g) return g; }
+  await openBroker(here);
+  return null;
+}
+async function connect(resume) {
+  setStatus('Verbinden…');
+  try { await loadLib(LIBS); } catch { setStatus('Het spel kon niet laden. Check je internetverbinding en herlaad de pagina.', true); return; }
+  let ok = await openBroker(0);
+  if (!ok && BROKERS.length > 1) ok = await openBroker(1);
+  if (!ok) { setStatus('Nog geen verbinding met de spelserver. Hij blijft het proberen; check anders je internet.', true); return; }
+  setStatus('');
+  const hc = hashCode();
+  if (hc) {
+    $('codeIn').value = hc;
+    if ($('name').value.trim()) joinGame(hc);
+    else { setStatus('Vul je naam in en tik op Meedoen.'); $('name').focus(); }
+  } else if (resume) joinGame(resume, true);
+}
+
+/* ---------- spel maken / meedoen ---------- */
+async function createGame() {
+  if (!needName()) return;
+  if (!S.ready) { toast('Nog geen verbinding. Even geduld…'); return; }
+  homeButtons(false); setStatus('Spel maken…');
+  let code = genCode();
+  for (let k = 0; k < 4; k++) {
+    const old = await fetchGame(code, 1500);
+    if (!old || Date.now() - (old.updated || 0) > 2 * 86400e3) break;
+    code = genCode();
+  }
+  const now = Date.now();
+  const g = { code, host: S.pid, hostName: S.name, status: 'lobby', r: 0, i: 0, order: [], used: [], count: 25, cats: QCATS.map(c => c.id), drink: true, created: now, updated: now };
+  pub(code + '/g', g);
+  await enter(code, g, true);
+  setStatus(''); homeButtons(true);
+}
+async function joinGame(raw, resume) {
+  const code = String(raw || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  if (code.length !== 4) { if (!resume) toast('Een spelcode heeft 4 letters'); return; }
+  if (!resume && !needName()) return;
+  if (resume && !$('name').value.trim()) { ls.del('wvo-code'); return; }
+  S.name = $('name').value.trim();
+  if (!S.ready) { toast('Nog geen verbinding. Even geduld…'); return; }
+  homeButtons(false); setStatus('Spel zoeken…');
+  const g = await findGame(code);
+  setStatus('');
+  if (!g || (resume && Date.now() - (g.updated || 0) > 6 * 3600e3)) {
+    ls.del('wvo-code');
+    if (!resume) toast(`Spel ${code} niet gevonden. Klopt de code?`);
+  } else await enter(code, g);
+  homeButtons(true);
+}
+async function enter(code, g, fresh) {
+  S.entering = true;
+  S.code = code; S.game = g; S.players = {}; S.pend = null; S.arKey = null; S.adv = null;
+  ls.set('wvo-code', code); ls.set('wvo-name', S.name); setHash(code);
+  render();
+  await new Promise(res => {
+    const t = setTimeout(res, 2500);
+    N.c.subscribe(PRE + code + '/#', { qos: 1 }, () => { clearTimeout(t); setTimeout(res, fresh ? 0 : 800); });
+  });
+  if (S.code !== code) { S.entering = false; return; }
+  const old = S.players[S.pid];
+  const mine = old && old.gc === S.game.created ? old : null;
+  setPlayer(S.pid, { name: S.name, gc: S.game.created, joined: (mine && mine.joined) || Date.now(), left: false, votes: (mine && mine.votes) || {} });
+  S.entering = false;
+  render(); wake();
+}
+function leaveLocal(msg) {
+  if (S.code && N.c) { try { N.c.unsubscribe(PRE + S.code + '/#'); } catch {} }
+  S.code = null; S.game = null; S.players = {}; S.pend = null;
+  ls.del('wvo-code'); setHash(null);
+  if (S.wl) { try { S.wl.release(); } catch {} S.wl = null; }
+  render();
+  if (msg) toast(msg);
+}
+function leaveGame() {
+  const g = S.game;
+  if (g && g.host === S.pid) {
+    const next = active().find(p => p.id !== S.pid);
+    if (next) setGame({ host: next.id, hostName: next.name });
+  }
+  const me = S.players[S.pid];
+  if (me) setPlayer(S.pid, { ...me, left: true });
+  leaveLocal();
+}
+function setGame(patch) {
+  if (!S.game || !S.code) return;
+  const g = { ...S.game, ...patch, updated: Date.now() };
+  S.game = g; pub(S.code + '/g', g); schedule();
+}
+function setPlayer(id, doc) {
+  if (!S.code) return;
+  S.players[id] = doc; pub(`${S.code}/p/${id}`, doc); schedule();
+}
+async function share() {
+  const url = location.origin + location.pathname + '#' + S.code;
+  const text = `Doe mee met Wie van ons? Spelcode: ${S.code}`;
+  try { if (navigator.share) { await navigator.share({ title: 'Wie van ons?', text, url }); return; } }
+  catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Link gekopieerd. Plak hem in de groepsapp.'); }
+  catch { toast(`Deel deze link: ${url}`); }
+}
+async function wake() {
+  try {
+    if (S.code && !S.wl && 'wakeLock' in navigator && !document.hidden) {
+      S.wl = await navigator.wakeLock.request('screen');
+      S.wl.addEventListener('release', () => { S.wl = null; });
+    }
+  } catch {}
+}
+
+/* ---------- spelers & telling ---------- */
+function inGame() { const g = S.game; return Object.entries(S.players).filter(([, p]) => p && p.gc === g.created).map(([id, p]) => ({ id, ...p })); }
+function active() { return inGame().filter(p => !p.left).sort((a, b) => (a.joined || 0) - (b.joined || 0)); }
+function nameOf(id) { const p = S.players[id]; return (p && p.name) || 'Iemand'; }
+function names(ids) { const n = ids.map(nameOf); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' & ' + n[n.length - 1]; }
+function poolIdx(g) {
+  const all = Q.map((q, i) => i).filter(i => g.cats.includes(Q[i].c));
+  const fresh = all.filter(i => !(g.used || []).includes(i));
+  return fresh.length >= Math.min(15, all.length) ? fresh : all;
+}
+function tally(g, upto) {
+  const ps = inGame(), out = [];
+  for (let k = 0; k <= upto && k < g.order.length; k++) {
+    const key = g.r + '-' + k, counts = {}, voters = [];
+    ps.forEach(p => { const t = p.votes && p.votes[key]; if (typeof t === 'string') { counts[t] = (counts[t] || 0) + 1; voters.push([p.id, t]); } });
+    const top = Math.max(0, ...Object.values(counts));
+    const win = top ? Object.keys(counts).filter(t => counts[t] === top) : [];
+    const unan = win.length === 1 && voters.length >= 3 && top === voters.length;
+    const split = top === 1 && win.length > 1;
+    out.push({ k, key, q: Q[g.order[k]] || { c: 'lief', t: '?' }, counts, voters, top, win, unan, split, right: split ? [] : voters.filter(v => win.includes(v[1])).map(v => v[0]), sips: !win.length ? 0 : unan ? 4 : split ? 1 : 2 });
+  }
+  return out;
+}
+function totals(rounds) {
+  const t = {};
+  const T = id => (t[id] = t[id] || { pts: 0, got: 0, sips: 0, won: 0, best: null });
+  rounds.forEach(r => {
+    r.right.forEach(v => { T(v).pts++; });
+    Object.entries(r.counts).forEach(([id, n]) => { T(id).got += n; });
+    r.win.forEach(id => { const x = T(id); x.sips += r.sips; if (r.split) return; x.won++; const sh = r.top / r.voters.length; if (!x.best || sh > x.best.sh) x.best = { sh, q: r.q, n: r.top }; });
+  });
+  return t;
+}
+
+/* ---------- acties ---------- */
+function vote(id) {
+  const g = S.game; if (!g || g.status !== 'q') return;
+  const key = g.r + '-' + g.i;
+  const me = S.players[S.pid] || { name: S.name, gc: g.created, joined: Date.now(), left: false, votes: {} };
+  S.pend = { key, t: id };
+  setPlayer(S.pid, { ...me, left: false, votes: { ...(me.votes || {}), [key]: id } });
+}
+function startGame() {
+  const g = S.game, pool = shuffle(poolIdx(g));
+  if (!pool.length) { toast('Kies minstens één categorie'); return; }
+  const order = pool.slice(0, g.count === 'all' ? pool.length : Math.min(g.count, pool.length));
+  setGame({ status: 'q', i: 0, order, used: [...(g.used || []), ...order].slice(-400) });
+}
+function advance(from) {
+  const g = S.game; if (!g || g.status !== from) return;
+  const k = `${g.r}-${g.i}-${g.status}`; if (S.adv === k) return; S.adv = k;
+  setGame(g.i + 1 >= g.order.length ? { status: 'end' } : { status: 'q', i: g.i + 1 });
+}
+function act(a, d) {
+  const g = S.game;
+  if (a === 'new') return createGame();
+  if (a === 'join') return joinGame($('codeIn').value);
+  if (!g) return;
+  if (a === 'share') return share();
+  if (a === 'leave') return leaveGame();
+  if (a === 'home') { const me = S.players[S.pid]; if (me) setPlayer(S.pid, { ...me, left: true }); return leaveLocal(); }
+  if (a === 'vote') return vote(d.id);
+  if (a === 'takeover') return setGame({ host: S.pid, hostName: S.name || nameOf(S.pid) });
+  if (g.host !== S.pid) return;
+  if (a === 'kick') { const p = S.players[d.id]; if (p) setPlayer(d.id, { ...p, left: true }); return; }
+  if (a === 'count') return setGame({ count: d.v === 'all' ? 'all' : Number(d.v) });
+  if (a === 'drink') return setGame({ drink: !g.drink });
+  if (a === 'cat') return setGame({ cats: g.cats.includes(d.id) ? g.cats.filter(x => x !== d.id) : [...g.cats, d.id] });
+  if (a === 'start') return startGame();
+  if (a === 'reveal') { if (g.status === 'q') setGame({ status: 'reveal' }); return; }
+  if (a === 'skip') return advance('q');
+  if (a === 'next') return advance('reveal');
+  if (a === 'again') return setGame({ status: 'lobby', r: (g.r || 0) + 1, i: 0, order: [] });
+}
+
+/* ---------- schermen ---------- */
+function show(id) {
+  for (const s of ['home', 'lobby', 'play', 'reveal', 'end']) $(s).hidden = s !== id;
+  if (S.shown !== id) { S.shown = id; window.scrollTo(0, 0); }
+}
+function render() {
+  const g = S.game;
+  if (!S.code || !g) { $('hcode').textContent = ''; show('home'); return; }
+  const me = S.players[S.pid];
+  if (!S.entering && me && me.gc === g.created && me.left) { leaveLocal('Je bent uit het spel gehaald'); return; }
+  $('hcode').textContent = g.code;
+  if (g.status === 'lobby') rLobby(g);
+  else if (g.status === 'q') rQ(g);
+  else if (g.status === 'reveal') rReveal(g);
+  else rEnd(g);
+}
+function rLobby(g) {
+  const ps = active(), host = g.host === S.pid, pool = poolIdx(g).length;
+  const n = g.count === 'all' ? pool : Math.min(g.count, pool);
+  let h = `<div class="card codebox"><div class="lbl">Spelcode</div><div class="code">${esc(g.code)}</div><p>Vrienden openen deze website en vullen de code in.</p><button class="btn" data-a="share">Uitnodiging delen</button></div>`;
+  h += `<div class="card"><h3>Spelers (${ps.length})</h3><ul class="plist">${ps.map(p => {
+    const tags = [p.id === g.host ? 'host' : '', p.id === S.pid ? 'jij' : ''].filter(Boolean).join(' · ');
+    return `<li>${face(p.id)}${esc(p.name)}${tags ? `<br><span class="tag">${tags}</span>` : ''}${host && p.id !== S.pid ? `<button class="kick" data-a="kick" data-id="${esc(p.id)}" aria-label="${esc(p.name)} verwijderen">×</button>` : ''}</li>`;
+  }).join('')}</ul>${ps.length < 3 ? '<p class="small">Met 3 of meer spelers wordt het pas echt spannend.</p>' : ''}</div>`;
+  if (host) {
+    h += `<div class="card"><h3>Instellingen</h3>
+<div class="row"><span>Aantal vragen</span><div class="seg">${[15, 25, 40, 'all'].map(c => `<button data-a="count" data-v="${c}" aria-pressed="${g.count === c}">${c === 'all' ? 'Alles' : c}</button>`).join('')}</div></div>
+<div class="row"><span>Drankspel</span><button class="switch" data-a="drink" aria-pressed="${!!g.drink}" aria-label="Drankspel aan of uit"></button></div>
+<div class="row" style="margin-bottom:8px"><span>Categorieën</span></div>
+<div class="chips">${QCATS.map(c => `<button class="chip${c.spicy ? ' spicy' : ''}" data-a="cat" data-id="${c.id}" aria-pressed="${g.cats.includes(c.id)}">${esc(c.label)}</button>`).join('')}</div>
+<p class="small" style="margin:12px 0 0">${n} vragen uit een pot van ${pool}${g.cats.includes('ondeugend') ? ', inclusief 18+' : ', zonder 18+'}.</p></div>
+<button class="btn" data-a="start"${ps.length < 2 || !pool ? ' disabled' : ''}>${ps.length < 2 ? 'Wachten op spelers…' : 'Start het spel'}</button>`;
+  } else {
+    h += `<div class="card wait"><p>Wachten tot ${esc(g.hostName || 'de host')} het spel start…</p><p class="small" style="margin-top:6px">${n} vragen · ${g.drink ? 'drankspel aan' : 'zonder drankspel'} · ${g.cats.includes('ondeugend') ? 'met 18+' : 'zonder 18+'}</p></div>`;
+    if (!ps.some(p => p.id === g.host)) h += `<button class="btn alt" data-a="takeover">De host is weg. Word zelf host</button>`;
+  }
+  h += `<button class="link" data-a="leave">Spel verlaten</button>`;
+  $('lobbyBox').innerHTML = h; show('lobby');
+}
+function rQ(g) {
+  const key = g.r + '-' + g.i, q = Q[g.order[g.i]] || { c: 'lief', t: '?' }, ps = active();
+  if (S.pend && S.pend.key !== key) S.pend = null;
+  const mine = S.pend ? S.pend.t : ((S.players[S.pid] && S.players[S.pid].votes) || {})[key];
+  const voted = ps.filter(p => (p.votes || {})[key] || (p.id === S.pid && mine));
+  let h = `<div class="top"><span>Vraag ${g.i + 1} van ${g.order.length}</span><span class="cat">${esc((CAT[q.c] || CAT.lief).label)}</span></div>
+<div class="prog"><i style="width:${(g.i / g.order.length) * 100}%"></i></div>
+<div class="card qcard"><h2>${esc(q.t)}</h2></div>
+<p class="hint">${mine ? 'Gestemd! Wisselen kan tot de uitslag.' : 'Tik op wie het best past. Op jezelf stemmen mag.'}</p>
+<div class="picks">${ps.map(p => `<button class="pick" data-a="vote" data-id="${esc(p.id)}" aria-pressed="${mine === p.id}">${face(p.id)}<span>${esc(p.name)}</span></button>`).join('')}</div>
+<div class="voted"><span>Gestemd: ${voted.length} van ${ps.length}</span>${ps.map(p => face(p.id, null, voted.includes(p) ? 'on' : '')).join('')}</div>`;
+  if (g.host === S.pid) h += `<div class="hostbar"><button class="btn" data-a="reveal">${voted.length < ps.length ? 'Uitslag nu tonen' : 'Uitslag tonen'}</button><button class="btn alt" data-a="skip">Overslaan</button></div>`;
+  else h += `<p class="note">De uitslag komt vanzelf zodra iedereen heeft gestemd.</p><button class="link" data-a="takeover">Host overnemen</button>`;
+  $('playBox').innerHTML = h; show('play');
+  if (ps.length && voted.length >= ps.length && S.arKey !== key) {
+    S.arKey = key;
+    setTimeout(() => { const n = S.game; if (n && n.status === 'q' && n.r === g.r && n.i === g.i) setGame({ status: 'reveal' }); }, g.host === S.pid ? 900 : 6000);
+  }
+}
+function rReveal(g) {
+  const rounds = tally(g, g.i), R = rounds[g.i], tot = totals(rounds), ps = active();
+  if (!R) return;
+  let h = `<div class="top"><span>Vraag ${g.i + 1} van ${g.order.length}</span><span class="cat">${esc((CAT[R.q.c] || CAT.lief).label)}</span></div><p class="qsmall">${esc(R.q.t)}</p>`;
+  if (!R.win.length) h += `<div class="card win"><h2>Niemand stemde</h2><p>Saai! Door naar de volgende.</p></div>`;
+  else if (R.split) {
+    h += `<div class="card win" data-k="${esc(R.key)}"><div class="faces">${R.win.map(id => face(id)).join('')}</div><h2>Geen winnaar</h2><p>${esc(pickLine(LINES.split, R.key))}</p></div>`;
+    if (g.drink) h += `<div class="drink">${esc(names(R.win))} ${R.win.length > 1 ? 'drinken' : 'drinkt'} 1 slok</div>`;
+  } else {
+    let line = R.unan ? pickLine(LINES.unan, R.key) : R.win.length > 1 ? pickLine(LINES.tie, R.key) : pickLine(LINES.one, R.key);
+    if (R.win.length === 1 && R.voters.some(v => v[0] === R.win[0] && v[1] === R.win[0])) line += ' En stemde zelf ook nog mee.';
+    h += `<div class="card win" data-k="${esc(R.key)}"><div class="faces">${R.win.map(id => face(id)).join('')}</div><h2>${esc(names(R.win))}</h2><p>${R.top} van de ${R.voters.length} stemmen. ${esc(line)}</p></div>`;
+    if (g.drink) h += `<div class="drink">${esc(names(R.win))} ${R.win.length > 1 ? 'drinken' : 'drinkt'} ${R.sips} slokken${R.unan ? ', want unaniem' : ''}</div>`;
+  }
+  const mv = ((S.players[S.pid] && S.players[S.pid].votes) || {})[R.key];
+  h += `<p class="you">${!mv ? 'Jij stemde niet: geen punt.' : R.split ? 'Niemand was het eens: geen punten.' : R.right.includes(S.pid) ? 'Goed gegokt! +1 punt' : `Jij stemde op ${esc(nameOf(mv))}: geen punt.`}</p>`;
+  h += `<p class="right small">${R.right.length ? `Punt voor: ${esc(names(R.right))}` : 'Niemand krijgt een punt.'}</p>`;
+  const bars = Object.entries(R.counts).sort((a, b) => b[1] - a[1]);
+  if (bars.length) h += `<div class="card"><h3>Stemmen</h3><div class="bars">${bars.map(([id, n]) => `<div class="brow">${face(id)}<span>${esc(nameOf(id))}</span><span class="tr"><i style="width:${(n / R.voters.length) * 100}%"></i></span><b>${n}</b></div>`).join('')}</div></div>`;
+  if (g.host === S.pid) h += `<button class="btn" data-a="next">${g.i + 1 >= g.order.length ? 'Naar de eindstand' : 'Volgende vraag'}</button>`;
+  else h += `<p class="note" style="margin-bottom:12px">Wachten tot ${esc(g.hostName || 'de host')} doorgaat…</p>`;
+  const sc = ps.map(p => ({ ...p, ...(tot[p.id] || { pts: 0, sips: 0 }) })).sort((a, b) => b.pts - a.pts);
+  h += `<div class="card"><h3>Tussenstand</h3>${sc.map(p => `<div class="srow">${face(p.id)}<span>${esc(p.name)}${g.drink && p.sips ? ` <em>${p.sips} slokken</em>` : ''}</span><b>${p.pts}</b></div>`).join('')}</div>`;
+  if (g.host !== S.pid) h += `<button class="link" data-a="takeover">Host overnemen</button>`;
+  const box = $('revealBox');
+  const keep = box.querySelector('.win') && box.querySelector('.win').dataset.k === R.key;
+  box.innerHTML = h;
+  if (keep) { const w = box.querySelector('.win'); if (w) w.style.animation = 'none'; }
+  show('reveal');
+}
+function rEnd(g) {
+  const rounds = tally(g, g.order.length - 1), tot = totals(rounds);
+  const ps = inGame().filter(p => !p.left || tot[p.id]).map(p => ({ ...p, ...(tot[p.id] || { pts: 0, got: 0, sips: 0, won: 0, best: null }) }));
+  const rank = [...ps].sort((a, b) => b.pts - a.pts || a.got - b.got);
+  const pod = [[rank[1], 'p2', 2], [rank[0], 'p1', 1], [rank[2], 'p3', 3]];
+  let h = `<h2 class="title">Eindstand</h2><div class="podium">${pod.map(([p, c, n]) => p ? `<div class="pod ${c}">${face(p.id)}${esc(p.name)}<small>${p.pts} punten</small><div class="blk">${n}</div></div>` : '<div></div>').join('')}</div>`;
+  const most = f => [...ps].sort((a, b) => b[f] - a[f])[0];
+  const aw = [];
+  if (rank[0]) aw.push([rank[0], 'Kent de groep het best', `${rank[0].pts} keer goed gegokt`]);
+  const sus = most('got'); if (sus && sus.got) aw.push([sus, 'Verdachte van de avond', `${sus.got} stemmen gekregen`]);
+  if (g.drink) { const th = most('sips'); if (th && th.sips) aw.push([th, 'Dorstigste speler', `${th.sips} slokken`]); }
+  h += `<div class="card"><h3>Prijzen</h3>${aw.map(([p, t, s]) => `<div class="award">${face(p.id)}<div><small>${t}</small><b>${esc(p.name)}</b><small>${s}</small></div></div>`).join('')}</div>`;
+  h += `<div class="card"><h3>Ieders titel</h3>${ps.map(p => `<div class="award">${face(p.id)}<div><b>${esc(p.name)}</b>${p.best ? `<q>${esc(p.best.q.t)}</q><small>${p.won}× de meeste stemmen</small>` : '<small>Bleef de hele avond buiten schot. Verdacht.</small>'}</div></div>`).join('')}</div>`;
+  if (g.host === S.pid) h += `<button class="btn" data-a="again">Nog een potje</button>`;
+  else h += `<p class="note" style="margin-bottom:12px">${esc(g.hostName || 'De host')} kan een nieuw potje starten.</p>`;
+  h += `<button class="btn alt" data-a="home">Terug naar start</button>`;
+  $('endBox').innerHTML = h; show('end');
+}
+
+/* ---------- events & opstarten ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (!b || b.disabled) return;
+  act(b.dataset.a, b.dataset);
+  wake();
+});
+$('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') joinGame($('codeIn').value); });
+$('name').addEventListener('input', () => { S.name = $('name').value.trim(); ls.set('wvo-name', S.name); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (N.c && !N.ok) { try { N.c.reconnect(); } catch {} }
+  wake();
+});
+addEventListener('hashchange', () => { const hc = hashCode(); if (hc && hc !== S.code && !S.code) { $('codeIn').value = hc; if ($('name').value.trim()) joinGame(hc); } });
+S.pid = ls.get('wvo-pid') || ('p' + Math.random().toString(36).slice(2, 12));
+ls.set('wvo-pid', S.pid);
+$('name').value = ls.get('wvo-name') || '';
+connect(ls.get('wvo-code'));
+}
