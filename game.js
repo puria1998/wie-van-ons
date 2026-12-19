@@ -57,12 +57,12 @@ const ls = {
 };
 
 /* Realtime via een openbare MQTT-server: elk spel en elke speler is één "retained" bericht. */
-const BROKERS = window.WVO_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const BROKERS = window.WVO_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 const MQV = window.WVO_MQTT_V || 5;
 const LIBS = ['https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js', 'https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js'];
 const PRE = 'wievanons-v1/';
 const S = { pid: null, name: '', code: null, game: null, players: {}, shown: 'home', pend: null, arKey: null, adv: null, ready: false, entering: false, wl: null };
-const N = { c: null, bi: 0, ok: false, waiters: [] };
+const N = { c: null, bi: 0, ok: false, waiters: [], lastG: {} };
 const LINES = {
   one: ['De groep heeft gesproken.', 'Ontkennen heeft geen zin.', 'Het is officieel.', 'Eerlijk is eerlijk.', 'Wie zwijgt, stemt toe.', 'Niks aan te doen.', 'Dit gaat in de notulen.', 'Geen verrassing eigenlijk.'],
   unan: ['Unaniem. Geen discussie mogelijk.', 'Iedereen is het eens. Sorry!', 'Dat was niet eens spannend.'],
@@ -132,8 +132,10 @@ function onMsg(topic, buf) {
     try { d = JSON.parse(new TextDecoder().decode(buf)); } catch { return; }
     if (!d || typeof d !== 'object' || Array.isArray(d)) return;
   }
+  if (kind === 'req') { onReq(code, d); return; }
   if (kind === 'g') {
     if (d && !validGame(d)) return;
+    N.lastG[code] = Date.now();
     N.waiters.filter(w => w.code === code).forEach(w => w.f(d));
     if (code !== S.code) return;
     if (!d) { leaveLocal('Dit spel bestaat niet meer'); return; }
@@ -150,7 +152,24 @@ function pub(sub, obj) {
   if (obj && MQV === 5) opts.properties = { messageExpiryInterval: 172800 };
   N.c.publish(PRE + sub, obj ? JSON.stringify(obj) : '', opts, err => { if (err) toast('Versturen lukte niet. Check je verbinding.'); });
 }
-function fetchGame(code, ms = 3500) {
+/* Wie meedoet vraagt de anderen om de stand opnieuw te sturen, zodat het ook werkt als de server berichten niet bewaart. */
+function askState(code) {
+  if (N.c) N.c.publish(PRE + code + '/req', JSON.stringify({ t: Date.now(), pid: S.pid }), { qos: 0, retain: false });
+}
+function onReq(code, d) {
+  if (code !== S.code || !S.game || S.entering) return;
+  const now = Date.now();
+  const me = S.players[S.pid];
+  if (me) pub(`${code}/p/${S.pid}`, me);
+  const host = S.game.host === S.pid;
+  setTimeout(() => {
+    if (!S.code || S.code !== code || !S.game || (!host && (N.lastG[code] || 0) >= now)) return;
+    pub(code + '/g', S.game);
+    const who = d && typeof d.pid === 'string' ? d.pid : null;
+    if (who && who !== S.pid && S.players[who]) pub(`${code}/p/${who}`, S.players[who]);
+  }, host ? 0 : 500 + Math.random() * 1200);
+}
+function fetchGame(code, ms = 4500) {
   return new Promise(res => {
     const topic = PRE + code + '/g';
     let t1, t2;
@@ -164,7 +183,7 @@ function fetchGame(code, ms = 3500) {
     if (!N.c || !N.ok) { res(null); return; }
     N.waiters.push(w);
     t1 = setTimeout(() => end(null), ms);
-    N.c.subscribe(topic, { qos: 1 }, () => { t2 = setTimeout(() => end(null), 1200); });
+    N.c.subscribe(topic, { qos: 1 }, () => { askState(code); t2 = setTimeout(() => end(null), 2800); });
   });
 }
 async function findGame(code) {
@@ -230,7 +249,7 @@ async function enter(code, g, fresh) {
   render();
   await new Promise(res => {
     const t = setTimeout(res, 2500);
-    N.c.subscribe(PRE + code + '/#', { qos: 1 }, () => { clearTimeout(t); setTimeout(res, fresh ? 0 : 800); });
+    N.c.subscribe(PRE + code + '/#', { qos: 1 }, () => { clearTimeout(t); if (!fresh) askState(code); setTimeout(res, fresh ? 0 : 1500); });
   });
   if (S.code !== code) { S.entering = false; return; }
   const old = S.players[S.pid];
