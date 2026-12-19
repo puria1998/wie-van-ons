@@ -61,7 +61,8 @@ const BROKERS = window.WVO_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss
 const MQV = window.WVO_MQTT_V || 5;
 const LIBS = ['https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js', 'https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js'];
 const PRE = 'wievanons-v1/';
-const S = { pid: null, name: '', code: null, game: null, players: {}, shown: 'home', pend: null, arKey: null, adv: null, ready: false, entering: false, wl: null };
+const LIMIT = 20000; /* 20 seconden per vraag */
+const S = { pid: null, name: '', code: null, game: null, players: {}, shown: 'home', pend: null, arKey: null, adv: null, ready: false, entering: false, wl: null, qSeen: {}, upKey: null, tKey: null };
 const N = { c: null, bi: 0, ok: false, waiters: [], lastG: {} };
 const LINES = {
   one: ['De groep heeft gesproken.', 'Ontkennen heeft geen zin.', 'Het is officieel.', 'Eerlijk is eerlijk.', 'Wie zwijgt, stemt toe.', 'Niks aan te doen.', 'Dit gaat in de notulen.', 'Geen verrassing eigenlijk.'],
@@ -88,6 +89,28 @@ function needName() {
 }
 let rt = 0;
 function schedule() { if (!rt) rt = setTimeout(() => { rt = 0; try { render(); } catch (e) { console.error(e); } }, 20); }
+/* De klok loopt vanaf het moment dat de host de vraag startte, maar nooit langer dan 20 s nadat jij hem zag. */
+function deadline(g) {
+  const key = g.r + '-' + g.i;
+  const seen = S.qSeen[key] || (S.qSeen[key] = Date.now());
+  const d = (g.qAt || seen) + LIMIT;
+  return Math.min(Math.max(d, seen + 3000), seen + LIMIT);
+}
+function timeLeft(g) { return Math.max(0, deadline(g) - Date.now()); }
+function tick() {
+  const g = S.game;
+  if (!S.code || !g || g.status !== 'q') return;
+  const key = g.r + '-' + g.i, left = timeLeft(g);
+  const n = $('tnum'), b = $('tbar');
+  if (n) { n.textContent = Math.ceil(left / 1000); n.parentNode.classList.toggle('low', left <= 5000); }
+  if (b) b.style.width = (left / LIMIT) * 100 + '%';
+  if (left > 0) return;
+  if (S.upKey !== key) { S.upKey = key; schedule(); }
+  if (S.tKey !== key) {
+    S.tKey = key;
+    setTimeout(() => { const c = S.game; if (c && c.status === 'q' && c.r === g.r && c.i === g.i) setGame({ status: 'reveal', timeUp: true }); }, g.host === S.pid ? 200 : 4000);
+  }
+}
 
 /* ---------- verbinding ---------- */
 function loadLib(urls, i = 0) {
@@ -302,6 +325,43 @@ async function wake() {
   } catch {}
 }
 
+/* ---------- alarm voor wie te laat is ---------- */
+let AC = null;
+function unlockAudio() {
+  try {
+    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); }
+    if (AC && AC.state === 'suspended') AC.resume();
+  } catch {}
+}
+function siren() {
+  try { if (navigator.vibrate) navigator.vibrate([500, 150, 500, 150, 900]); } catch {}
+  if (!AC) return;
+  try {
+    if (AC.state === 'suspended') AC.resume();
+    const t0 = AC.currentTime + 0.05, dur = 3.8;
+    const out = AC.createGain();
+    out.gain.setValueAtTime(0.0001, t0);
+    out.gain.exponentialRampToValueAtTime(0.35, t0 + 0.04);
+    out.gain.setValueAtTime(0.35, t0 + dur - 0.25);
+    out.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    out.connect(AC.destination);
+    [233, 311, 466].forEach(f => { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(out); o.start(t0); o.stop(t0 + 0.7); });
+    const sw = AC.createOscillator(); sw.type = 'square'; sw.frequency.setValueAtTime(650, t0);
+    for (let k = 0; k < 8; k++) { const a = t0 + 0.75 + k * 0.38; sw.frequency.setValueAtTime(650, a); sw.frequency.linearRampToValueAtTime(1350, a + 0.19); sw.frequency.linearRampToValueAtTime(650, a + 0.38); }
+    sw.connect(out); sw.start(t0 + 0.75); sw.stop(t0 + dur);
+  } catch {}
+}
+function lateOnes(g, R) {
+  if (!g.timeUp) return [];
+  const voted = new Set(R.voters.map(v => v[0]));
+  return active().filter(p => !voted.has(p.id)).map(p => p.id);
+}
+function showAtten(on) {
+  const el = $('atten'); if (!el) return;
+  el.hidden = !on;
+  if (on) { siren(); const b = el.querySelector('button'); if (b) b.focus(); }
+}
+
 /* ---------- spelers & telling ---------- */
 function inGame() { const g = S.game; return Object.entries(S.players).filter(([, p]) => p && p.gc === g.created).map(([id, p]) => ({ id, ...p })); }
 function active() { return inGame().filter(p => !p.left).sort((a, b) => (a.joined || 0) - (b.joined || 0)); }
@@ -340,6 +400,7 @@ function totals(rounds) {
 function vote(id) {
   const g = S.game; if (!g || g.status !== 'q') return;
   const key = g.r + '-' + g.i;
+  if (timeLeft(g) <= 0) { toast('Te laat! De tijd is op.'); return; }
   const me = S.players[S.pid] || { name: S.name, gc: g.created, joined: Date.now(), left: false, votes: {} };
   S.pend = { key, t: id };
   setPlayer(S.pid, { ...me, left: false, votes: { ...(me.votes || {}), [key]: id } });
@@ -348,15 +409,16 @@ function startGame() {
   const g = S.game, pool = shuffle(poolIdx(g));
   if (!pool.length) { toast('Kies minstens één categorie'); return; }
   const order = pool.slice(0, g.count === 'all' ? pool.length : Math.min(g.count, pool.length));
-  setGame({ status: 'q', i: 0, order, used: [...(g.used || []), ...order].slice(-400) });
+  setGame({ status: 'q', i: 0, order, used: [...(g.used || []), ...order].slice(-400), qAt: Date.now() });
 }
 function advance(from) {
   const g = S.game; if (!g || g.status !== from) return;
   const k = `${g.r}-${g.i}-${g.status}`; if (S.adv === k) return; S.adv = k;
-  setGame(g.i + 1 >= g.order.length ? { status: 'end' } : { status: 'q', i: g.i + 1 });
+  setGame(g.i + 1 >= g.order.length ? { status: 'end' } : { status: 'q', i: g.i + 1, qAt: Date.now() });
 }
 function act(a, d) {
   const g = S.game;
+  if (a === 'attendone') return showAtten(false);
   if (a === 'new') return createGame();
   if (a === 'join') return joinGame($('codeIn').value);
   if (!g) return;
@@ -364,14 +426,13 @@ function act(a, d) {
   if (a === 'leave') return leaveGame();
   if (a === 'home') { const me = S.players[S.pid]; if (me) setPlayer(S.pid, { ...me, left: true }); return leaveLocal(); }
   if (a === 'vote') return vote(d.id);
-  if (a === 'takeover') return setGame({ host: S.pid, hostName: S.name || nameOf(S.pid) });
   if (g.host !== S.pid) return;
   if (a === 'kick') { const p = S.players[d.id]; if (p) setPlayer(d.id, { ...p, left: true }); return; }
   if (a === 'count') return setGame({ count: d.v === 'all' ? 'all' : Number(d.v) });
   if (a === 'drink') return setGame({ drink: !g.drink });
   if (a === 'cat') return setGame({ cats: g.cats.includes(d.id) ? g.cats.filter(x => x !== d.id) : [...g.cats, d.id] });
   if (a === 'start') return startGame();
-  if (a === 'reveal') { if (g.status === 'q') setGame({ status: 'reveal' }); return; }
+  if (a === 'reveal') { if (g.status === 'q') setGame({ status: 'reveal', timeUp: false }); return; }
   if (a === 'skip') return advance('q');
   if (a === 'next') return advance('reveal');
   if (a === 'again') return setGame({ status: 'lobby', r: (g.r || 0) + 1, i: 0, order: [] });
@@ -384,6 +445,7 @@ function show(id) {
 }
 function render() {
   const g = S.game;
+  if ((!g || g.status !== 'reveal') && $('atten') && !$('atten').hidden) showAtten(false);
   if (!S.code || !g) { $('hcode').textContent = ''; show('home'); return; }
   const me = S.players[S.pid];
   if (!S.entering && me && me.gc === g.created && me.left) { leaveLocal('Je bent uit het spel gehaald'); return; }
@@ -407,11 +469,10 @@ function rLobby(g) {
 <div class="row"><span>Drankspel</span><button class="switch" data-a="drink" aria-pressed="${!!g.drink}" aria-label="Drankspel aan of uit"></button></div>
 <div class="row" style="margin-bottom:8px"><span>Categorieën</span></div>
 <div class="chips">${QCATS.map(c => `<button class="chip${c.spicy ? ' spicy' : ''}" data-a="cat" data-id="${c.id}" aria-pressed="${g.cats.includes(c.id)}">${esc(c.label)}</button>`).join('')}</div>
-<p class="small" style="margin:12px 0 0">${n} vragen uit een pot van ${pool}${g.cats.includes('ondeugend') ? ', inclusief 18+' : ', zonder 18+'}.</p></div>
+<p class="small" style="margin:12px 0 0">${n} vragen uit een pot van ${pool}${g.cats.includes('ondeugend') ? ', inclusief 18+' : ', zonder 18+'}. Je hebt 20 seconden per vraag${g.drink ? '; wie te laat is, moet atten' : ''}.</p></div>
 <button class="btn" data-a="start"${ps.length < 2 || !pool ? ' disabled' : ''}>${ps.length < 2 ? 'Wachten op spelers…' : 'Start het spel'}</button>`;
   } else {
-    h += `<div class="card wait"><p>Wachten tot ${esc(g.hostName || 'de host')} het spel start…</p><p class="small" style="margin-top:6px">${n} vragen · ${g.drink ? 'drankspel aan' : 'zonder drankspel'} · ${g.cats.includes('ondeugend') ? 'met 18+' : 'zonder 18+'}</p></div>`;
-    if (!ps.some(p => p.id === g.host)) h += `<button class="btn alt" data-a="takeover">De host is weg. Word zelf host</button>`;
+    h += `<div class="card wait"><p>Wachten tot ${esc(g.hostName || 'de host')} het spel start…</p><p class="small" style="margin-top:6px">${n} vragen · 20 seconden per vraag · ${g.drink ? 'drankspel aan' : 'zonder drankspel'} · ${g.cats.includes('ondeugend') ? 'met 18+' : 'zonder 18+'}</p></div>`;
   }
   h += `<button class="link" data-a="leave">Spel verlaten</button>`;
   $('lobbyBox').innerHTML = h; show('lobby');
@@ -421,22 +482,24 @@ function rQ(g) {
   if (S.pend && S.pend.key !== key) S.pend = null;
   const mine = S.pend ? S.pend.t : ((S.players[S.pid] && S.players[S.pid].votes) || {})[key];
   const voted = ps.filter(p => (p.votes || {})[key] || (p.id === S.pid && mine));
+  const left = timeLeft(g), up = left <= 0;
   let h = `<div class="top"><span>Vraag ${g.i + 1} van ${g.order.length}</span><span class="cat">${esc((CAT[q.c] || CAT.lief).label)}</span></div>
 <div class="prog"><i style="width:${(g.i / g.order.length) * 100}%"></i></div>
 <div class="card qcard"><h2>${esc(q.t)}</h2></div>
-<p class="hint">${mine ? 'Gestemd! Wisselen kan tot de uitslag.' : 'Tik op wie het best past. Op jezelf stemmen mag.'}</p>
-<div class="picks">${ps.map(p => `<button class="pick" data-a="vote" data-id="${esc(p.id)}" aria-pressed="${mine === p.id}">${face(p.id)}<span>${esc(p.name)}</span></button>`).join('')}</div>
+<div class="timer${left <= 5000 ? ' low' : ''}" role="timer" aria-label="Seconden over"><b id="tnum">${Math.ceil(left / 1000)}</b><span class="tbar"><i id="tbar" style="width:${(left / LIMIT) * 100}%"></i></span></div>
+<p class="hint">${up ? (mine ? 'Tijd is op! Je stem is binnen.' : 'Tijd is op! Je was te laat.') : mine ? 'Gestemd! Wisselen kan tot de tijd op is.' : 'Tik op wie het best past. Op jezelf stemmen mag.'}</p>
+<div class="picks">${ps.map(p => `<button class="pick" data-a="vote" data-id="${esc(p.id)}" aria-pressed="${mine === p.id}"${up ? ' disabled' : ''}>${face(p.id)}<span>${esc(p.name)}</span></button>`).join('')}</div>
 <div class="voted"><span>Gestemd: ${voted.length} van ${ps.length}</span>${ps.map(p => face(p.id, null, voted.includes(p) ? 'on' : '')).join('')}</div>`;
   if (g.host === S.pid) h += `<div class="hostbar"><button class="btn" data-a="reveal">${voted.length < ps.length ? 'Uitslag nu tonen' : 'Uitslag tonen'}</button><button class="btn alt" data-a="skip">Overslaan</button></div>`;
-  else h += `<p class="note">De uitslag komt vanzelf zodra iedereen heeft gestemd.</p><button class="link" data-a="takeover">Host overnemen</button>`;
+  else h += `<p class="note">De uitslag komt zodra iedereen heeft gestemd of de tijd op is.</p>`;
   $('playBox').innerHTML = h; show('play');
   if (ps.length && voted.length >= ps.length && S.arKey !== key) {
     S.arKey = key;
-    setTimeout(() => { const n = S.game; if (n && n.status === 'q' && n.r === g.r && n.i === g.i) setGame({ status: 'reveal' }); }, g.host === S.pid ? 900 : 6000);
+    setTimeout(() => { const n = S.game; if (n && n.status === 'q' && n.r === g.r && n.i === g.i) setGame({ status: 'reveal', timeUp: false }); }, g.host === S.pid ? 900 : 6000);
   }
 }
 function rReveal(g) {
-  const rounds = tally(g, g.i), R = rounds[g.i], tot = totals(rounds), ps = active();
+  const R = tally(g, g.i)[g.i];
   if (!R) return;
   let h = `<div class="top"><span>Vraag ${g.i + 1} van ${g.order.length}</span><span class="cat">${esc((CAT[R.q.c] || CAT.lief).label)}</span></div><p class="qsmall">${esc(R.q.t)}</p>`;
   if (!R.win.length) h += `<div class="card win"><h2>Niemand stemde</h2><p>Saai! Door naar de volgende.</p></div>`;
@@ -449,35 +512,40 @@ function rReveal(g) {
     h += `<div class="card win" data-k="${esc(R.key)}"><div class="faces">${R.win.map(id => face(id)).join('')}</div><h2>${esc(names(R.win))}</h2><p>${R.top} van de ${R.voters.length} stemmen. ${esc(line)}</p></div>`;
     if (g.drink) h += `<div class="drink">${esc(names(R.win))} ${R.win.length > 1 ? 'drinken' : 'drinkt'} ${R.sips} slokken${R.unan ? ', want unaniem' : ''}</div>`;
   }
+  const late = g.drink ? lateOnes(g, R) : [];
+  if (late.length) h += `<div class="drink atten-line">Te laat, dus atten: ${esc(names(late))}</div>`;
   const mv = ((S.players[S.pid] && S.players[S.pid].votes) || {})[R.key];
-  h += `<p class="you">${!mv ? 'Jij stemde niet: geen punt.' : R.split ? 'Niemand was het eens: geen punten.' : R.right.includes(S.pid) ? 'Goed gegokt! +1 punt' : `Jij stemde op ${esc(nameOf(mv))}: geen punt.`}</p>`;
-  h += `<p class="right small">${R.right.length ? `Punt voor: ${esc(names(R.right))}` : 'Niemand krijgt een punt.'}</p>`;
+  h += `<p class="you">${!mv ? (late.includes(S.pid) ? 'Jij was te laat. Atten!' : 'Jij stemde niet.') : !R.split && R.right.includes(S.pid) ? 'Goed gegokt! Je zat bij de meerderheid.' : `Jij stemde op ${esc(nameOf(mv))}.`}</p>`;
   const bars = Object.entries(R.counts).sort((a, b) => b[1] - a[1]);
   if (bars.length) h += `<div class="card"><h3>Stemmen</h3><div class="bars">${bars.map(([id, n]) => `<div class="brow">${face(id)}<span>${esc(nameOf(id))}</span><span class="tr"><i style="width:${(n / R.voters.length) * 100}%"></i></span><b>${n}</b></div>`).join('')}</div></div>`;
   if (g.host === S.pid) h += `<button class="btn" data-a="next">${g.i + 1 >= g.order.length ? 'Naar de eindstand' : 'Volgende vraag'}</button>`;
   else h += `<p class="note" style="margin-bottom:12px">Wachten tot ${esc(g.hostName || 'de host')} doorgaat…</p>`;
-  const sc = ps.map(p => ({ ...p, ...(tot[p.id] || { pts: 0, sips: 0 }) })).sort((a, b) => b.pts - a.pts);
-  h += `<div class="card"><h3>Tussenstand</h3>${sc.map(p => `<div class="srow">${face(p.id)}<span>${esc(p.name)}${g.drink && p.sips ? ` <em>${p.sips} slokken</em>` : ''}</span><b>${p.pts}</b></div>`).join('')}</div>`;
-  if (g.host !== S.pid) h += `<button class="link" data-a="takeover">Host overnemen</button>`;
   const box = $('revealBox');
   const keep = box.querySelector('.win') && box.querySelector('.win').dataset.k === R.key;
   box.innerHTML = h;
   if (keep) { const w = box.querySelector('.win'); if (w) w.style.animation = 'none'; }
   show('reveal');
+  const ak = `${g.code}-${g.created}-${R.key}`;
+  if (late.includes(S.pid) && ls.get('wvo-alarm') !== ak) { ls.set('wvo-alarm', ak); showAtten(true); }
+}
+function titleOf(id, rounds) {
+  let best = null;
+  rounds.forEach(r => {
+    const n = r.counts[id] || 0;
+    if (!n) return;
+    const sh = n / r.voters.length;
+    if (!best || sh > best.sh || (sh === best.sh && n > best.n)) best = { sh, n, of: r.voters.length, q: r.q };
+  });
+  return best;
 }
 function rEnd(g) {
   const rounds = tally(g, g.order.length - 1), tot = totals(rounds);
-  const ps = inGame().filter(p => !p.left || tot[p.id]).map(p => ({ ...p, ...(tot[p.id] || { pts: 0, got: 0, sips: 0, won: 0, best: null }) }));
-  const rank = [...ps].sort((a, b) => b.pts - a.pts || a.got - b.got);
-  const pod = [[rank[1], 'p2', 2], [rank[0], 'p1', 1], [rank[2], 'p3', 3]];
-  let h = `<h2 class="title">Eindstand</h2><div class="podium">${pod.map(([p, c, n]) => p ? `<div class="pod ${c}">${face(p.id)}${esc(p.name)}<small>${p.pts} punten</small><div class="blk">${n}</div></div>` : '<div></div>').join('')}</div>`;
-  const most = f => [...ps].sort((a, b) => b[f] - a[f])[0];
-  const aw = [];
-  if (rank[0]) aw.push([rank[0], 'Kent de groep het best', `${rank[0].pts} keer goed gegokt`]);
-  const sus = most('got'); if (sus && sus.got) aw.push([sus, 'Verdachte van de avond', `${sus.got} stemmen gekregen`]);
-  if (g.drink) { const th = most('sips'); if (th && th.sips) aw.push([th, 'Dorstigste speler', `${th.sips} slokken`]); }
-  h += `<div class="card"><h3>Prijzen</h3>${aw.map(([p, t, s]) => `<div class="award">${face(p.id)}<div><small>${t}</small><b>${esc(p.name)}</b><small>${s}</small></div></div>`).join('')}</div>`;
-  h += `<div class="card"><h3>Ieders titel</h3>${ps.map(p => `<div class="award">${face(p.id)}<div><b>${esc(p.name)}</b>${p.best ? `<q>${esc(p.best.q.t)}</q><small>${p.won}× de meeste stemmen</small>` : '<small>Bleef de hele avond buiten schot. Verdacht.</small>'}</div></div>`).join('')}</div>`;
+  const ps = inGame().filter(p => !p.left || tot[p.id]).sort((a, b) => (a.joined || 0) - (b.joined || 0));
+  let h = `<h2 class="title">Jullie titels</h2><p class="hint">Geen winnaars vanavond, alleen bewijs.</p><div class="card">${ps.map(p => {
+    const t = titleOf(p.id, rounds), sips = (tot[p.id] || {}).sips || 0;
+    const extra = g.drink && sips ? ` · ${sips} ${sips === 1 ? 'slok' : 'slokken'}` : '';
+    return `<div class="award">${face(p.id)}<div><b>${esc(p.name)}</b>${t ? `<q>${esc(t.q.t)}</q><small>${t.n} van de ${t.of} stemmen${extra}</small>` : `<q>Onschuldig engeltje</q><small>Kreeg de hele avond geen enkele stem. Verdacht.${extra}</small>`}</div></div>`;
+  }).join('')}</div>`;
   if (g.host === S.pid) h += `<button class="btn" data-a="again">Nog een potje</button>`;
   else h += `<p class="note" style="margin-bottom:12px">${esc(g.hostName || 'De host')} kan een nieuw potje starten.</p>`;
   h += `<button class="btn alt" data-a="home">Terug naar start</button>`;
@@ -485,7 +553,9 @@ function rEnd(g) {
 }
 
 /* ---------- events & opstarten ---------- */
+addEventListener('pointerdown', unlockAudio, true);
 document.addEventListener('click', e => {
+  unlockAudio();
   const b = e.target.closest('[data-a]');
   if (!b || b.disabled) return;
   act(b.dataset.a, b.dataset);
@@ -502,5 +572,6 @@ addEventListener('hashchange', () => { const hc = hashCode(); if (hc && hc !== S
 S.pid = ls.get('wvo-pid') || ('p' + Math.random().toString(36).slice(2, 12));
 ls.set('wvo-pid', S.pid);
 $('name').value = ls.get('wvo-name') || '';
+setInterval(tick, 250);
 connect(ls.get('wvo-code'));
 }
