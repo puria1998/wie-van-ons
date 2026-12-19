@@ -356,8 +356,15 @@ function lateOnes(g, R) {
   const voted = new Set(R.voters.map(v => v[0]));
   return active().filter(p => !voted.has(p.id)).map(p => p.id);
 }
-function showAtten(on) {
+const ATTEN = ['Twintig seconden. TWINTIG. En nog steeds niks.', 'Te traag om te stemmen, snel genoeg om te atten.', 'Het glas heeft meer haast dan jij.', 'Iedereen kijkt. Niemand helpt je.', 'Volgende keer gewoon op jezelf stemmen.', 'Twijfelen kost je een glas.', 'Je telefoon was sneller dan jij. Nu je glas nog.'];
+function showAtten(on, key) {
   const el = $('atten'); if (!el) return;
+  if (on) {
+    const nm = S.name || nameOf(S.pid);
+    $('attenFace').innerHTML = face(S.pid, { eyes: 1, mouth: 3 });
+    $('attenName').textContent = `Hé ${nm}!`;
+    $('attenLine').textContent = pickLine(ATTEN, (key || '') + S.pid);
+  }
   el.hidden = !on;
   if (on) { siren(); const b = el.querySelector('button'); if (b) b.focus(); }
 }
@@ -513,7 +520,7 @@ function rReveal(g) {
     if (g.drink) h += `<div class="drink">${esc(names(R.win))} ${R.win.length > 1 ? 'drinken' : 'drinkt'} ${R.sips} slokken${R.unan ? ', want unaniem' : ''}</div>`;
   }
   const late = g.drink ? lateOnes(g, R) : [];
-  if (late.length) h += `<div class="drink atten-line">Te laat, dus atten: ${esc(names(late))}</div>`;
+  if (late.length) h += `<div class="drink atten-line"><span class="lf">${late.map(id => face(id, { eyes: 1, mouth: 3 })).join('')}</span><span>Te laat, dus atten: ${esc(names(late))}</span></div>`;
   const mv = ((S.players[S.pid] && S.players[S.pid].votes) || {})[R.key];
   h += `<p class="you">${!mv ? (late.includes(S.pid) ? 'Jij was te laat. Atten!' : 'Jij stemde niet.') : !R.split && R.right.includes(S.pid) ? 'Goed gegokt! Je zat bij de meerderheid.' : `Jij stemde op ${esc(nameOf(mv))}.`}</p>`;
   const bars = Object.entries(R.counts).sort((a, b) => b[1] - a[1]);
@@ -526,7 +533,7 @@ function rReveal(g) {
   if (keep) { const w = box.querySelector('.win'); if (w) w.style.animation = 'none'; }
   show('reveal');
   const ak = `${g.code}-${g.created}-${R.key}`;
-  if (late.includes(S.pid) && ls.get('wvo-alarm') !== ak) { ls.set('wvo-alarm', ak); showAtten(true); }
+  if (late.includes(S.pid) && ls.get('wvo-alarm') !== ak) { ls.set('wvo-alarm', ak); showAtten(true, R.key); }
 }
 function titleOf(id, rounds) {
   let best = null;
