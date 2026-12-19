@@ -44,9 +44,27 @@ function faceInner(seed, o = {}) {
 function face(seed, o, cls = '') {
   return `<svg class="face ${cls}" viewBox="0 0 64 64" aria-hidden="true">${faceInner(seed, o || {})}</svg>`;
 }
+/* Eindtitel per vraag, in precies dezelfde volgorde als de vragen in questions.js. */
+const QTITLES = [
+'Grootste neus','Raarste lach','Lelijkste voeten','Meest chagrijnige rustgezicht','Beste hoofd voor de radio','Meest dramatische wenkbrauwen','Beste snorgezicht','Meest onherkenbaar in de ochtend','Slechtste kapsel ooit','Eerst kaal','Grappigste loopje','Meest herkenbare nies','Meest overtuigende Sinterklaas','Vaakst dezelfde trui','Koudste handen','Lelijkste selfies','Grootste hoofd','Verdachtst bruin in februari','Beste BN-dubbelganger','Meeste campingvader-stijl','Meest overdreven skincare','Vaakst ogen dicht op de foto','Verdachtst witte tanden','Raarste danskoppen','Lekkerste geur','Snelste zweter','Meeste ongedragen kleren',
+'Meest kinderlijke handtekening','Smerigste eter','Hardste beller in de trein','Meest valse "over vijf minuten"','Hardste snurker','Grootste slaapprater','Grootste snoozer','Deftigste pizza-eter','Meeste snacks op zak','Hardste douchezanger','Vaakst de wc-bril omhoog','Grootste meelezer in de trein','Meest vergeten verjaardagen','Meeste gesprekken met het huisdier','Raarste pindakaasgebruik','Meeste deurcontroles','Meeste laatste slokjes','Grootste bankplekdief','Meeste uitroeptekens!!!','Langste wc-sessies','Grootste koekjesdief','Duurste "even naar de Action"','Luidste kauwer','Meeste sokken in sandalen','Warmste thermostaat','Grootste bonnetjesverzamelaar',
+'Meeste botsingen met glazen deuren','Meeste "jij ook!" tegen de ober','Vaakst onterecht teruggezwaaid','Meest gênante zoekgeschiedenis','Pijnlijkste verkeerd gestuurde app','Meest gênante Spotify Wrapped','Meeste "mam" tegen de leraar','Vaakst in slaap op een feestje','Hardste lacher om eigen grappen','Meest gênante dronken verhaal','Ergste puberteit','Meest gênante jeugdfoto\'s','Grootste struikelaar','Meest rampzalige roddelappje','Meest verkeerde songteksten','Slechtst getimede scheet','Meeste spiegelgesprekken','Grootste camera-aan-blunder','Pijnlijkste ex-like','Snelste blozer','Meeste tattoospijt','Meest gênante liefdesbrief','Grootste verrassingsverklapper','Meeste handen bij een knuffel','Grootste naamblunder',
+'Meest dramatisch','Meest koppig','Slechtste verliezer','Meest overtuigd van eigen gelijk','Meest bijgelovig','Snelste filmhuiler','Grootste groepsmoeder','Slechtste geheimhouder','Meest competitief','Slechtst in nee zeggen','Meest besluiteloos','Kortste lontje','Meest naïef','Grootste complotdenker','Slechtste smoesjes','Grootste hypochonder','Grootste luiwammes','Grootste overdrijver','Meest perfectionistisch','Slechtste stilzitter','Meest onterechte zelfvertrouwen','Meeste internetruzies','Zwaarste mannengriep','Meeste "zie je wel"','Meeste meningen zonder kennis',
+'Eerst dronken','Langste "nog eentje"','Stilste vertrekker','Snelst emotioneel','Diepste nachtelijke gesprekken','Zwaarste kater','Eerst op tafel','Meeste shotjes besteld','Meeste dronken appjes naar de ex','Meeste spullen kwijt na het stappen','Minst geloofwaardige "ik drink niet"','Meeste nachtelijke kapsalons','Slechtste en fanatiekste danser','Grootste microfoonclaimer','Eerst de club uit gezet','Meeste taxislaapjes','Meeste wc-vriendschappen','Beste DJ, volgens zichzelf','Langste adem op een feest','Eerst naar huis','Domste weddenschap','Pijnlijkst eerlijk na drank','Meeste nachtelijke telefoontjes','Meeste kwijtgeraakte schoenen','Meeste "ik drink nooit meer"','Leukste stapmaatje',
+'Eerste miljonair','Snelst blut','Grootste Tikkie-ontduiker','Kleinste Tikkie','Meest onnodige aankoop','Eerste piramidespel-slachtoffer','Minst verdiende promotie','Meeste ziekmeldingen op maandag','Eerste ontslag om te reizen','Meeste vergeten abonnementen','Meeste angst voor de bankapp','Snelst failliete bedrijf','Meest gierig','Grootste Thuisbezorgd-klant','Snelst verbraste loterijprijs','Leukste baas','Vreselijkste baas','Meeste werkpraat op feestjes','Meeste werkuren vanuit bed','Grootste cryptoprediker','Grootste afdinger bij de Hema','Duurste domme berichtje','Vaagste baan','Eerste koper van een rijk-worden-cursus','Vaakst portemonnee "vergeten"',
+'Eerst getrouwd','Meeste kinderen','Grootste kans op een leven in het buitenland','Grootste kans op roem','Grootste kans op foute roem','Meest honkvast','Coolste opa of oma','Strengste ouder','Grootste kans op een realityshow','Eerst in een camper','Heftigste midlifecrisis','Beste burgemeesterskandidaat','Grootste kans op een eigen boek','Oudste telefoon over tien jaar','Grootste kans op een ruimtereis','Grootste kans op een yogaschool op Bali','Minst beluisterde podcast','Eerste huizenbezitter','Eerst gestopt met werken','Rijkste van de groep','Langst een feestbeest','Meeste katten later','Grootste toekomstige klaagbuur','Grootste kans op een tiny house','Grootste kans op de Quote 500','Meest chaotische liefdesleven later',
+'Meeste telefoontijd','Meeste selfies','Meeste ongevraagde stories','Traagste appreageerder','Langste stilte na de blauwe vinkjes','Meeste groepsapps','Meest cringe oude Facebookposts','Grootste stille Instagramstalker','Meeste commentruzies','Meeste screenshots van gesprekken','Grootste kans op een viraal valfilmpje','Meeste schermtijd','Leegste batterij','Meeste ongelezen mails','Grootste TikTok-danser','Meest gênante gebruikersnaam','Meest passief-agressieve "oké."','Grootste nepnieuwsslachtoffer','Meeste geheime accounts','Langste spraakberichten','Meeste foodfoto\'s','Snelste ochtendscroller','Slechtste opnemer','Langste "aan het typen…" voor "ok"','Grootste blauwe-vinkjesverstopper',
+'Langste overlever in een zombie-apocalyps','Eerste slachtoffer in een horrorfilm','Slimste bankovervaller','Snelste verrader bij een verhoor','Beste overlever op een onbewoond eiland','Kortst zonder telefoon','Grootste kanshebber bij Wie is de Mol','Meest verdachte mol','Beste Robinson-kandidaat','Eerst uit het Big Brother-huis','Grootste escaperoom-baas','Snelst verdwaald in de IKEA','Grootste kans op een wereldoorlog','Gezelligste alienontvoering','Beste sekteleider','Eerste sektelid','Snelste telefoonredder bij brand','Langste dubbelleven','Eerste verdachte heks','Minste marshmallowgeduld','Eerste opgever bij de Elfstedentocht','Domste overvaller','Snelste deal met de duivel','Snelst gek in quarantaine','Beste ontsnappingsmaatje','Grootste zelfbenoemde koning',
+'Grootste flirt','Snelst verliefd','Meeste exen','Slechtste smaak in dates','Meest rampzalige date','Eerst terug bij een ex','Grootste ghoster','Meest romantisch','Meest jaloers','Langste swipe-carrière','Eerst getrouwd in Vegas','Grootste baristacrush','Meeste crushes per jaar','Grootste kans op een vakantiehuwelijk','Slechtste wingman','Beste wingman','Meest cringe openingszin','Meeste "wat zijn we eigenlijk"-situaties','Meest onbewuste flirt','Meeste "hey, wat doe je?" om 23:00','Grootste Married at First Sight-kandidaat','Eerst verliefd op een AI','Meeste vergeten jubilea','Grootste ex-speurder','Meeste dates voor gratis eten','Hoogste eisen','Laffste uitmaker',
+'Grootste roddelaar','Meest nep','Minst betrouwbaar met geheimen','Meest egoïstisch','Meeste praat over zichzelf','Vaakst te laat','Meeste last-minute afzeggingen','Eerst weg voor een nieuwe liefde','Meest arrogant','Makkelijkste leugenaar','Meest verwend','Meeste advies voor niks','Meest passief-agressief','Meeste geheimen voor de groep','Goedkoopste verrader','Grootste aansteller','Meest boze "ik ben niet boos"','Minste initiatief','Grootste aandachtstrekker','Meest veranderd','Beste ophaler bij het politiebureau','Stiekeme favoriet','Grootste baas van de groep','Meest ongevraagd eerlijk','Snelste groepsapp-verlater','Meeste meningen over andermans relatie',
+'Beste knuffels','Leukste vakantiemaatje','Beste noodnummer','Beste muzieksmaak','Beste kok','Grootste hart','Grappigste van de groep','Beste cadeaus','Beste geheugen voor details','Beste toekomstige ouder','Snelste verhuishulp','Beste verhalenverteller','Beste trooster','Meest loyaal','Meeste rust','Stiekem het slimst','Mooiste glimlach','Beste eilandmaatje','Beste organisator','Meest gegroeid','Beste adviseur','Beste getuige',
+'Lekkerste kont','Hoogste bodycount','Luidst in bed','Meeste walks of shame','Gekste plek','Meest verborgen fotomap','Meest kinky','Beste zoener','Slechtste zoener','Meeste one-night stands','Slechtst getimede verkeerde naam','Vieste zoekgeschiedenis','Meest sexy onderbroek','Eerste OnlyFans','Langste droogteperiode','Meest dubbel gedatet','Grootste geheime crush in de groep','Eerst naar de parenclub','Meeste zoenen binnen de vriendengroep','Meest geheimzinnige liefdesleven','Meest verleidelijke blik','Grootste kans op een BN\'er in bed','Beste masseur','Wildste fantasieën','Eerst naar Temptation Island','Meest ongebruikte seksspeeltje','Slechtst stil met de buren','Meest schunnige grappen','Meest verboden zoenplek'
+];
 {
 const Q = [];
-QCATS.forEach(c => c.q.forEach(t => Q.push({ c: c.id, t })));
+QCATS.forEach(c => c.q.forEach(t => Q.push({ c: c.id, t, title: (typeof QTITLES !== 'undefined' && QTITLES[Q.length]) || t.replace(/^Wie /, '').replace(/\?$/, '') })));
+/* Vaste naam per vraag (uit de tekst), zodat elke telefoon onthoudt welke vragen hij al gehad heeft. */
+const QID = Q.map(q => hashStr(q.t).toString(36));
 const CAT = Object.fromEntries(QCATS.map(c => [c.id, c]));
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -295,7 +313,7 @@ async function enter(code, g, fresh) {
   if (S.code !== code) { S.entering = false; return; }
   const old = S.players[S.pid];
   const mine = old && old.gc === S.game.created ? old : null;
-  setPlayer(S.pid, { name: S.name, gc: S.game.created, joined: (mine && mine.joined) || Date.now(), left: false, votes: (mine && mine.votes) || {} });
+  setPlayer(S.pid, { name: S.name, gc: S.game.created, joined: (mine && mine.joined) || Date.now(), left: false, votes: (mine && mine.votes) || {}, sq: seenList().join('.') });
   S.entering = false;
   render(); wake();
 }
@@ -392,10 +410,27 @@ function inGame() { const g = S.game; return Object.entries(S.players).filter(([
 function active() { return inGame().filter(p => !p.left).sort((a, b) => (a.joined || 0) - (b.joined || 0)); }
 function nameOf(id) { const p = S.players[id]; return (p && p.name) || 'Iemand'; }
 function names(ids) { const n = ids.map(nameOf); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' & ' + n[n.length - 1]; }
-function poolIdx(g) {
-  const all = Q.map((q, i) => i).filter(i => g.cats.includes(Q[i].c));
-  const fresh = all.filter(i => !(g.used || []).includes(i));
-  return fresh.length >= Math.min(15, all.length) ? fresh : all;
+/* Gehad-lijst op deze telefoon: vraag-namen, de oudste eerst. Blijft bewaard tussen spellen. */
+function seenList() { try { const a = JSON.parse(ls.get('wvo-seenq') || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch { return []; } }
+function markSeen(qi) {
+  const id = QID[qi]; if (!id) return;
+  const a = seenList(); if (a[a.length - 1] === id) return;
+  const i = a.indexOf(id); if (i >= 0) a.splice(i, 1);
+  a.push(id); ls.set('wvo-seenq', JSON.stringify(a.slice(-1000)));
+}
+/* Voor elke vraag die iemand in de groep al gehad heeft: hoe lang geleden (0 = net). */
+function seenAges(g) {
+  const age = {};
+  const add = list => list.forEach((id, k) => { const a = list.length - 1 - k; if (!(id in age) || a < age[id]) age[id] = a; });
+  add(seenList());
+  active().forEach(p => { if (typeof p.sq === 'string') add(p.sq.split('.').filter(Boolean)); });
+  (g.used || []).forEach(i => { if (QID[i]) age[QID[i]] = 0; });
+  return age;
+}
+function pool(g) {
+  const cand = Q.map((q, i) => i).filter(i => g.cats.includes(Q[i].c));
+  const age = seenAges(g);
+  return { cand, age, fresh: cand.filter(i => !(QID[i] in age)) };
 }
 function tally(g, upto) {
   const ps = inGame(), out = [];
@@ -431,9 +466,16 @@ function vote(id) {
   setPlayer(S.pid, { ...me, left: false, votes: { ...(me.votes || {}), [key]: id } });
 }
 function startGame() {
-  const g = S.game, pool = shuffle(poolIdx(g));
-  if (!pool.length) { toast('Kies minstens één categorie'); return; }
-  const order = pool.slice(0, g.count === 'all' ? pool.length : Math.min(g.count, pool.length));
+  const g = S.game, P = pool(g);
+  if (!P.cand.length) { toast('Kies minstens één categorie'); return; }
+  const n = g.count === 'all' ? P.cand.length : Math.min(g.count, P.cand.length);
+  /* Eerst vragen die niemand in de groep ooit gehad heeft. Pas als die op zijn: de langst geleden geziene. */
+  let order = shuffle(P.fresh.slice()).slice(0, n);
+  if (order.length < n) {
+    const old = P.cand.filter(i => QID[i] in P.age).sort((a, b) => P.age[QID[b]] - P.age[QID[a]]);
+    order = shuffle(order.concat(old.slice(0, n - order.length)));
+    toast('Bijna alle vragen gehad: er komen er een paar terug die het langst geleden zijn.');
+  }
   setGame({ status: 'q', i: 0, order, used: [...(g.used || []), ...order].slice(-400), qAt: Date.now() });
 }
 function advance(from) {
@@ -475,14 +517,15 @@ function render() {
   const me = S.players[S.pid];
   if (!S.entering && me && me.gc === g.created && me.left) { leaveLocal('Je bent uit het spel gehaald'); return; }
   $('hcode').textContent = g.code;
+  if ((g.status === 'q' || g.status === 'reveal') && g.order[g.i] != null) markSeen(g.order[g.i]);
   if (g.status === 'lobby') rLobby(g);
   else if (g.status === 'q') rQ(g);
   else if (g.status === 'reveal') rReveal(g);
   else rEnd(g);
 }
 function rLobby(g) {
-  const ps = active(), host = g.host === S.pid, pool = poolIdx(g).length;
-  const n = g.count === 'all' ? pool : Math.min(g.count, pool);
+  const ps = active(), host = g.host === S.pid, P = pool(g), tot = P.cand.length;
+  const n = g.count === 'all' ? tot : Math.min(g.count, tot);
   let h = `<div class="card codebox"><div class="lbl">Spelcode</div><div class="code">${esc(g.code)}</div><p>Vrienden openen deze website en vullen de code in.</p><button class="btn" data-a="share">Uitnodiging delen</button></div>`;
   h += `<div class="card"><h3>Spelers (${ps.length})</h3><ul class="plist">${ps.map(p => {
     const tags = [p.id === g.host ? 'host' : '', p.id === S.pid ? 'jij' : ''].filter(Boolean).join(' · ');
@@ -494,8 +537,8 @@ function rLobby(g) {
 <div class="row"><span>Drankspel</span><button class="switch" data-a="drink" aria-pressed="${!!g.drink}" aria-label="Drankspel aan of uit"></button></div>
 <div class="row" style="margin-bottom:8px"><span>Categorieën</span></div>
 <div class="chips">${QCATS.map(c => `<button class="chip${c.spicy ? ' spicy' : ''}" data-a="cat" data-id="${c.id}" aria-pressed="${g.cats.includes(c.id)}">${esc(c.label)}</button>`).join('')}</div>
-<p class="small" style="margin:12px 0 0">${n} vragen uit een pot van ${pool}${g.cats.includes('ondeugend') ? ', inclusief 18+' : ', zonder 18+'}. Je hebt 20 seconden per vraag${g.drink ? '; wie te laat is, moet atten' : ''}.</p></div>
-<button class="btn" data-a="start"${ps.length < 2 || !pool ? ' disabled' : ''}>${ps.length < 2 ? 'Wachten op spelers…' : 'Start het spel'}</button>`;
+<p class="small" style="margin:12px 0 0">${n} vragen${g.cats.includes('ondeugend') ? ', inclusief 18+' : ', zonder 18+'}. Nog ${P.fresh.length} van de ${tot} vragen zijn nieuw voor deze groep. Je hebt 20 seconden per vraag${g.drink ? '; wie te laat is, moet atten' : ''}.</p></div>
+<button class="btn" data-a="start"${ps.length < 2 || !tot ? ' disabled' : ''}>${ps.length < 2 ? 'Wachten op spelers…' : 'Start het spel'}</button>`;
   } else {
     h += `<div class="card wait"><p>Wachten tot ${esc(g.hostName || 'de host')} het spel start…</p><p class="small" style="margin-top:6px">${n} vragen · 20 seconden per vraag · ${g.drink ? 'drankspel aan' : 'zonder drankspel'} · ${g.cats.includes('ondeugend') ? 'met 18+' : 'zonder 18+'}</p></div>`;
   }
@@ -560,23 +603,22 @@ function rReveal(g) {
   const ak = `${g.code}-${g.created}-${R.key}`;
   if (late.includes(S.pid) && ls.get('wvo-alarm') !== ak) { ls.set('wvo-alarm', ak); showAtten(true, R.key); }
 }
-function titleOf(id, rounds) {
-  let best = null;
-  rounds.forEach(r => {
-    const n = r.counts[id] || 0;
-    if (!n) return;
-    const sh = n / r.voters.length;
-    if (!best || sh > best.sh || (sh === best.sh && n > best.n)) best = { sh, n, of: r.voters.length, q: r.q };
-  });
-  return best;
+/* Ieder krijgt de vraag waarop hij het grootste deel van de stemmen kreeg; liefst geen twee keer dezelfde titel. */
+function titlesFor(ps, rounds) {
+  const c = ps.map(p => ({ id: p.id, list: rounds.map(r => ({ r, n: r.counts[p.id] || 0, of: r.voters.length })).filter(x => x.n).map(x => ({ ...x, sh: x.n / x.of })).sort((a, b) => b.sh - a.sh || b.n - a.n) }));
+  c.sort((a, b) => ((b.list[0] || {}).sh || 0) - ((a.list[0] || {}).sh || 0) || ((b.list[0] || {}).n || 0) - ((a.list[0] || {}).n || 0));
+  const taken = new Set(), out = {};
+  c.forEach(x => { const pick = x.list.find(y => !taken.has(y.r.k)) || x.list[0]; if (pick) { taken.add(pick.r.k); out[x.id] = pick; } });
+  return out;
 }
 function rEnd(g) {
   const rounds = tally(g, g.order.length - 1), tot = totals(rounds);
   const ps = inGame().filter(p => !p.left || tot[p.id]).sort((a, b) => (a.joined || 0) - (b.joined || 0));
+  const T = titlesFor(ps, rounds);
   let h = `<h2 class="title">Jullie titels</h2><p class="hint">Geen winnaars vanavond, alleen bewijs.</p><div class="card">${ps.map(p => {
-    const t = titleOf(p.id, rounds), sips = (tot[p.id] || {}).sips || 0;
+    const t = T[p.id], sips = (tot[p.id] || {}).sips || 0;
     const extra = g.drink && sips ? ` · ${sips} ${sips === 1 ? 'slok' : 'slokken'}` : '';
-    return `<div class="award">${face(p.id)}<div><b>${esc(p.name)}</b>${t ? `<q>${esc(t.q.t)}</q><small>${t.n} van de ${t.of} stemmen${extra}</small>` : `<q>Onschuldig engeltje</q><small>Kreeg de hele avond geen enkele stem. Verdacht.${extra}</small>`}</div></div>`;
+    return `<div class="award">${face(p.id)}<div><b>${esc(p.name)}</b>${t ? `<span class="ttl">${esc(t.r.q.title)}</span><small>${t.n} van de ${t.of} stemmen${extra}</small>` : `<span class="ttl">Meest onschuldig</span><small>Kreeg de hele avond geen enkele stem. Verdacht.${extra}</small>`}</div></div>`;
   }).join('')}</div>`;
   if (g.host === S.pid) h += `<button class="btn" data-a="again">Nog een potje</button>`;
   else h += `<p class="note" style="margin-bottom:12px">${esc(g.hostName || 'De host')} kan een nieuw potje starten.</p>`;
