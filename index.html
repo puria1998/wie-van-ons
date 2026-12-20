@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wie van ons?</title>
-<meta name="description" content="Partyspel voor vrienden: stem stiekem wie het best bij de vraag past. Meedoen met een spelcode, zonder account.">
+<meta name="description" content="Partyspellen voor vrienden: stem stiekem wie het best bij de vraag past, of zet elkaar op volgorde. Meedoen met een spelcode, zonder account.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffd23f">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='34' r='24' fill='%2374c0fc' stroke='%231d1020' stroke-width='3'/><ellipse cx='32' cy='39.5' rx='8.5' ry='6.5' fill='%231d1020' opacity='.3'/></svg>">
@@ -14,6 +14,8 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffd23f,#221128);--ink:light-dark(#1d1020,#fff1d6);--card:light-dark(#fff,#341f3b);--line:light-dark(#1d1020,#fff1d6);--sh:light-dark(#1d1020,#0a040c);--soft:light-dark(#57455a,#d3c4d4);--well:light-dark(#fff4c4,#2a1631);--title:light-dark(#1d1020,#ffd23f);--hot:#ff3366;--fd:'Bagel Fat One','Arial Rounded MT Bold',system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-game=ov]{--bg:light-dark(#c6ff3d,#140f22);--card:light-dark(#fff,#241a3d);--well:light-dark(#f2ffd6,#1b1430);--title:light-dark(#1d1020,#c6ff3d);--hot:#ff3d8b}
+:root[data-game=ov] .btn:disabled:not(.alt){background:var(--well);color:var(--soft);opacity:1}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
@@ -69,6 +71,19 @@ label{display:block;font-weight:900;margin:0 0 6px}
 .game span{flex:1;color:var(--soft);font-size:15px;font-weight:800}
 .game .btn{width:auto;min-height:44px;font-size:16px;padding:6px 14px;margin:0}
 summary{cursor:pointer;font-weight:900;font-size:18px;min-height:32px}
+.lbl2{font-weight:900;margin:0 0 6px}
+.games{display:grid;gap:10px;margin:0 0 16px}
+.gtile{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:3px solid var(--line);border-radius:18px;background:var(--well);text-align:left;cursor:pointer;box-shadow:3px 3px 0 var(--sh)}
+.gtile .gico{flex:none;display:block}
+.gtx{flex:1;min-width:0}
+.gtx b{display:block;font-family:var(--fd);font-weight:400;font-size:21px;line-height:1.1}
+.gtx small{display:block;color:var(--soft);font-weight:800;font-size:14px;line-height:1.25;margin-top:2px}
+.gprice{flex:none;font-weight:900;font-size:14px;border:2px solid var(--line);border-radius:99px;padding:2px 10px;background:var(--card);white-space:nowrap}
+.gprice.paid{background:var(--ink);color:var(--bg)}
+.gtile[aria-pressed=true]{background:var(--hot);color:#fff;transform:translate(2px,2px);box-shadow:1px 1px 0 var(--sh)}
+.gtile[aria-pressed=true] small{color:#fff}
+.gtile[aria-pressed=true] .gprice{background:#fff;color:#1d1020}
+.howh{font-family:var(--fd);font-weight:400;font-size:21px;margin:14px 0 0}
 ol{padding-left:22px;margin:10px 0}
 ol li{margin:6px 0}
 </style>
@@ -83,21 +98,25 @@ ol li{margin:6px 0}
 <g transform="translate(52 206) scale(1.05)"><svg x="-32" y="-58" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="34" r="24" fill="#ff6b6b" stroke="#1d1020" stroke-width="3"/><path d="M8.5 31 a23.5 23.5 0 0 1 47 0 q-12 -9 -23.5 -7 q-12 -2 -23.5 7z" fill="#1d1020"/><circle cx="24" cy="31" r="3.4" fill="#1d1020"/><path d="M35 32 q5 -5 10 0" fill="none" stroke="#1d1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="32" cy="39" rx="3" ry="2.6" fill="rgba(0,0,0,.2)"/><path d="M24 48 q8 10 16 0z" fill="#1d1020" stroke="#1d1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg></g><g transform="translate(132 238) scale(1.1)"><svg x="-32" y="-58" width="64" height="64" viewBox="0 0 64 64"><circle cx="17" cy="16" r="8" fill="#1d1020"/><circle cx="32" cy="10" r="9" fill="#1d1020"/><circle cx="47" cy="16" r="8" fill="#1d1020"/><circle cx="32" cy="34" r="24" fill="#20c997" stroke="#1d1020" stroke-width="3"/><circle cx="16" cy="42" r="3.6" fill="#ff4d79" opacity=".45"/><circle cx="48" cy="42" r="3.6" fill="#ff4d79" opacity=".45"/><circle cx="24" cy="31" r="3.4" fill="#1d1020"/><circle cx="40" cy="31" r="3.4" fill="#1d1020"/><ellipse cx="32" cy="39" rx="5" ry="4" fill="rgba(0,0,0,.14)" stroke="#1d1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/><path d="M25 49 q7 6 14 0" fill="none" stroke="#1d1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></g><g transform="translate(268 238) scale(1.1)"><svg x="-32" y="-58" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="9" r="8" fill="#1d1020"/><circle cx="32" cy="34" r="24" fill="#f783ac" stroke="#1d1020" stroke-width="3"/><circle cx="16" cy="42" r="3.6" fill="#ff4d79" opacity=".45"/><circle cx="48" cy="42" r="3.6" fill="#ff4d79" opacity=".45"/><path d="M19 32 h10 M35 32 h10" stroke="#1d1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="32" cy="39" rx="3" ry="2.6" fill="rgba(0,0,0,.2)"/><path d="M24 48 q8 10 16 0z" fill="#1d1020" stroke="#1d1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg></g><g transform="translate(348 206) scale(1.05)"><svg x="-32" y="-58" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="34" r="24" fill="#ffa94d" stroke="#1d1020" stroke-width="3"/><path d="M10 27 q22 -12 44 0" fill="none" stroke="#1d1020" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="30" r="6.5" fill="#fff" stroke="#1d1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/><circle cx="40" cy="30" r="6.5" fill="#fff" stroke="#1d1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/><circle cx="25.5" cy="31" r="3" fill="#1d1020"/><circle cx="41.5" cy="31" r="3" fill="#1d1020"/><ellipse cx="32" cy="39" rx="5" ry="4" fill="rgba(0,0,0,.14)" stroke="#1d1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/><path d="M25 49 q7 6 14 0" fill="none" stroke="#1d1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></g>
 </svg>
 <h1>Wie van ons?</h1>
-<p>Stem stiekem op wie het best bij de vraag past. Wie de meeste stemmen krijgt, is de klos.</p>
+<p>Partyspellen over elkaar. Kies een spel, deel de code en ontdek wat je vrienden écht van je vinden.</p>
 </div>
 <div class="card">
 <label for="name">Jouw naam</label>
 <input class="in" id="name" maxlength="16" autocomplete="nickname" placeholder="Bijv. Sanne">
+<div class="lbl2">Kies een spel</div>
+<div class="games" id="games"></div>
 <button class="btn" data-a="new" disabled>Nieuw spel starten</button>
 <div class="or">of doe mee met een code</div>
 <div class="join"><input class="in" id="codeIn" maxlength="4" autocomplete="off" placeholder="ABCD" aria-label="Spelcode"><button class="btn alt" data-a="join" disabled>Meedoen</button></div>
 <p class="status" id="status">Verbinden…</p>
 <div class="or" style="margin-top:16px">geen internet, bijvoorbeeld in het vliegtuig?</div>
 <button class="btn alt" data-a="offline" style="margin:0">Offline spelen op één telefoon</button>
+<button class="link" id="restoreBtn" data-a="restore" hidden>Aankopen herstellen</button>
 </div>
 <div class="card">
 <details><summary>Hoe werkt het?</summary>
-<ol>
+<h4 class="howh">Wie van ons? (gratis)</h4>
+<ol id="howWvo">
 <li>Eén iemand start een nieuw spel en kiest de instellingen.</li>
 <li>De rest opent deze website op z'n eigen telefoon en vult de code in, of tikt op de gedeelde link.</li>
 <li>Bij elke vraag heb je 20 seconden om stiekem te stemmen op wie het best past. Op jezelf stemmen mag ook.</li>
@@ -106,7 +125,14 @@ ol li{margin:6px 0}
 <li>Aan het eind is er geen winnaar: iedereen krijgt een titel.</li>
 <li>Geen internet, bijvoorbeeld in het vliegtuig? Open deze website van tevoren één keer met internet. Daarna werkt hij ook offline: kies Offline spelen en laat één telefoon rondgaan.</li>
 </ol>
-<p class="small">Niemand heeft een account nodig. Het spel loopt via een gratis openbare server; alleen namen en stemmen gaan daarheen, en die worden na twee dagen gewist. Drink met mate: water of fris telt ook.</p>
+<h4 class="howh">Op Volgorde</h4>
+<ol id="howOv">
+<li>Eén iemand start Op Volgorde in de iPhone-app. De rest doet gratis mee met de spelcode, in de app of hier op de website.</li>
+<li>Bij elke stelling zet je je vrienden op volgorde: wie het best past eerst.</li>
+<li>Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit.</li>
+<li>Bedenk ook eigen stellingen. Aan het eind krijgt iedereen een titel.</li>
+</ol>
+<p class="small">Niemand heeft een account nodig. Het spel loopt via een gratis openbare server; alleen namen, avatars, stemmen en eigen stellingen gaan daarheen, en die worden na twee dagen gewist. Drink met mate: water of fris telt ook.</p>
 </details>
 </div>
 </section>
@@ -142,6 +168,10 @@ ol li{margin:6px 0}
 .addrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:16px}
 .addrow .in,.addrow .btn{margin:0}
 .addrow .btn{width:auto}
+.clist{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.clist li{display:flex;align-items:center;gap:10px;background:var(--well);border:2px solid var(--line);border-radius:14px;padding:8px 8px 8px 12px;font-weight:800}
+.clist li span{flex:1;overflow-wrap:anywhere}
+.clist .kick{position:static;flex:none}
 </style>
 <div id="lobbyBox"></div>
 </section>
@@ -177,6 +207,18 @@ ol li{margin:6px 0}
 .pass p{margin:0;font-weight:800}
 .pass h2{font-size:clamp(34px,10vw,48px);margin:2px 0 8px;overflow-wrap:anywhere}
 .pass .btn{margin:16px 0 0}
+.ranks{display:grid;gap:10px;margin-bottom:16px}
+.rk{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 12px;border:3px solid var(--line);border-radius:18px;background:var(--card);box-shadow:4px 4px 0 var(--sh);cursor:pointer;font-weight:900;font-size:18px;text-align:left}
+.rk .num{flex:none;width:38px;height:38px;border-radius:50%;border:3px dashed var(--line);display:grid;place-items:center;font-family:var(--fd);font-weight:400;font-size:21px;line-height:1}
+.rk .face{width:44px;height:44px;flex:none}
+.rk .nm{flex:1;overflow-wrap:anywhere;line-height:1.15}
+.rk[aria-pressed=true]{background:var(--hot);color:#fff;transform:translate(2px,2px);box-shadow:2px 2px 0 var(--sh)}
+.rk[aria-pressed=true] .num{border-style:solid;background:#fff;color:#1d1020}
+.mine b{font-family:var(--fd);font-weight:400;font-size:26px}
+.mine ol{list-style:none;padding:0;margin:8px 0 0;counter-reset:n}
+.mine li{display:flex;align-items:center;gap:10px;font-weight:900;margin:6px 0;counter-increment:n}
+.mine li::before{content:counter(n) ".";min-width:1.5em;font-family:var(--fd);font-weight:400;font-size:20px}
+.mine .face{width:34px;height:34px;flex:none}
 </style>
 <div id="playBox"></div>
 </section>
@@ -207,6 +249,12 @@ ol li{margin:6px 0}
 .srow span{flex:1;overflow-wrap:anywhere}
 .srow em{font-style:normal;color:var(--soft);font-size:14px}
 .srow b{font-family:var(--fd);font-weight:400;font-size:24px;min-width:2ch;text-align:right}
+.orow{display:grid;grid-template-columns:1.4em 34px minmax(0,7.5em) minmax(0,1fr);align-items:center;gap:8px;font-weight:900}
+.orow b{font-family:var(--fd);font-weight:400;font-size:22px;text-align:center}
+.orow .face{width:34px;height:34px}
+.orow span{overflow-wrap:anywhere;line-height:1.15}
+.orow .tr{height:20px;border-radius:99px;background:var(--well);border:2px solid var(--line);overflow:hidden}
+.orow .tr i{display:block;height:100%;background:var(--hot)}
 </style>
 <div id="revealBox"></div>
 </section>
@@ -255,6 +303,18 @@ ol li{margin:6px 0}
 </style>
 <div id="avedit" hidden></div>
 <style>
+#sheet{position:fixed;inset:0;z-index:16;background:rgba(29,16,32,.72);overflow-y:auto;padding:12px max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left))}
+.sbox{max-width:480px;margin:24px auto}
+.shead{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.shead .gico{flex:none}
+.shead h3{margin:0;font-size:30px}
+.stag{display:inline-block;background:#c6ff3d;color:#1d1020;font-weight:900;padding:1px 10px;border-radius:8px;border:2px solid #1d1020;transform:rotate(-2deg);font-size:14px;margin-top:6px}
+.sbox p{margin:0 0 10px;font-weight:700}
+.sbox ul{margin:0 0 12px;padding-left:20px;font-weight:800}
+.sbox .small{margin-bottom:14px}
+</style>
+<div id="sheet" hidden></div>
+<style>
 #atten{position:fixed;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;background:var(--hot);color:#fff;text-align:center;padding:20px;animation:flash 1.5s steps(1) infinite}
 @keyframes flash{0%{background:var(--hot)}33%{background:#1d1020}66%{background:#7b2ff7}}
 .atten-rays{position:absolute;left:50%;top:45%;width:260vmax;height:260vmax;margin:-130vmax 0 0 -130vmax;background:repeating-conic-gradient(rgba(255,255,255,.16) 0 9deg,transparent 9deg 18deg);animation:spin 8s linear infinite;pointer-events:none}
@@ -278,7 +338,7 @@ ol li{margin:6px 0}
 </style>
 <div id="atten" role="alertdialog" aria-label="Atten" hidden><div class="atten-rays"></div><div class="atten-in"><div class="atten-name" id="attenName"></div><div class="atten-big">ATTEN!</div><div class="atten-stage"><div class="atten-face" id="attenFace"></div><svg class="glass" viewBox="0 0 96 120" aria-hidden="true"><defs><clipPath id="gclip"><path d="M8 12 L64 12 L57 112 L15 112 Z"/></clipPath></defs><g clip-path="url(#gclip)"><rect x="0" y="0" width="80" height="120" fill="#fff" opacity=".18"/><g class="beer"><rect x="0" y="26" width="80" height="100" fill="#ffb627"/><circle class="bub" cx="26" cy="104" r="3" fill="#fff" opacity=".7"/><circle class="bub" cx="40" cy="96" r="2.5" fill="#fff" opacity=".7" style="animation-delay:.4s"/><circle class="bub" cx="48" cy="108" r="3.5" fill="#fff" opacity=".7" style="animation-delay:.75s"/><path d="M0 30 q7 -16 16 -6 q8 -14 16 -4 q8 -14 16 -4 q8 -12 16 0 q8 -10 16 0 V36 H0 Z" fill="#fff"/></g></g><path d="M8 12 L64 12 L57 112 L15 112 Z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M61 34 q21 0 19 24 q-2 22 -21 22" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></div><p id="attenLine">Je stemde niet binnen 20 seconden.</p><button class="btn" data-a="attendone">Glas is leeg</button></div></div>
 
-<script src="questions.js?v=8"></script>
-<script src="game.js?v=8"></script>
+<script src="questions.js?v=9"></script>
+<script src="game.js?v=9"></script>
 </body>
 </html>
