@@ -1,6 +1,6 @@
 /* Bewaart de website op de telefoon, zodat Wie van ons? ook zonder internet opent (offline spelen op één telefoon). */
-const CACHE = 'wvo-v7';
-const CORE = ['./', 'index.html', 'questions.js?v=7', 'game.js?v=7', 'hero.svg?v=1'];
+const CACHE = 'wvo-v8';
+const CORE = ['./', 'index.html', 'questions.js?v=8', 'game.js?v=8'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
