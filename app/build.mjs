@@ -25,13 +25,20 @@ const fontLinks = /<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com
 must(fontLinks.test(html), 'lettertype-links niet gevonden in index.html');
 const appCss = `<link rel="stylesheet" href="fonts.css">
 <style>
-.bar{padding-top:max(10px,env(safe-area-inset-top))}
-#avedit{padding-top:max(12px,env(safe-area-inset-top))}
-#atten{padding-top:max(20px,env(safe-area-inset-top))}
 body{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 input{-webkit-user-select:text;user-select:text}
 </style>`;
 html = html.replace(fontLinks, appCss);
+/* Ruimte voor de statusbalk en het eiland van de iPhone. Staat onderaan, zodat het na de gewone opmaak komt. */
+const safeCss = `<style>
+.bar{padding-top:max(10px,env(safe-area-inset-top))}
+#avedit{padding-top:max(12px,env(safe-area-inset-top))}
+#atten{padding-top:max(20px,env(safe-area-inset-top))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:12;pointer-events:none}
+</style>
+</body>`;
+must(html.includes('</body>'), 'einde van index.html niet gevonden');
+html = html.replace('</body>', safeCss);
 const scripts = /<script src="questions\.js(\?v=\d+)?"><\/script>\n<script src="game\.js(\?v=\d+)?"><\/script>/;
 must(scripts.test(html), 'script-regels niet gevonden in index.html');
 html = html.replace(scripts, '<script src="native.js"></script>\n<script src="mqtt.min.js"></script>\n<script src="questions.js"></script>\n<script src="game.js"></script>');
