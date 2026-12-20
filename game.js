@@ -44,25 +44,9 @@ function faceInner(seed, o = {}) {
 function face(seed, o, cls = '') {
   return `<svg class="face ${cls}" viewBox="0 0 64 64" aria-hidden="true">${faceInner(seed, o || {})}</svg>`;
 }
-/* Eindtitel per vraag, in precies dezelfde volgorde als de vragen in questions.js. */
-const QTITLES = [
-'Grootste neus','Raarste lach','Lelijkste voeten','Meest chagrijnige rustgezicht','Beste hoofd voor de radio','Meest dramatische wenkbrauwen','Beste snorgezicht','Meest onherkenbaar in de ochtend','Slechtste kapsel ooit','Eerst kaal','Grappigste loopje','Meest herkenbare nies','Meest overtuigende Sinterklaas','Vaakst dezelfde trui','Koudste handen','Lelijkste selfies','Grootste hoofd','Verdachtst bruin in februari','Beste BN-dubbelganger','Meeste campingvader-stijl','Meest overdreven skincare','Vaakst ogen dicht op de foto','Verdachtst witte tanden','Raarste danskoppen','Lekkerste geur','Snelste zweter','Meeste ongedragen kleren',
-'Meest kinderlijke handtekening','Smerigste eter','Hardste beller in de trein','Meest valse "over vijf minuten"','Hardste snurker','Grootste slaapprater','Grootste snoozer','Deftigste pizza-eter','Meeste snacks op zak','Hardste douchezanger','Vaakst de wc-bril omhoog','Grootste meelezer in de trein','Meest vergeten verjaardagen','Meeste gesprekken met het huisdier','Raarste pindakaasgebruik','Meeste deurcontroles','Meeste laatste slokjes','Grootste bankplekdief','Meeste uitroeptekens!!!','Langste wc-sessies','Grootste koekjesdief','Duurste "even naar de Action"','Luidste kauwer','Meeste sokken in sandalen','Warmste thermostaat','Grootste bonnetjesverzamelaar',
-'Meeste botsingen met glazen deuren','Meeste "jij ook!" tegen de ober','Vaakst onterecht teruggezwaaid','Meest gênante zoekgeschiedenis','Pijnlijkste verkeerd gestuurde app','Meest gênante Spotify Wrapped','Meeste "mam" tegen de leraar','Vaakst in slaap op een feestje','Hardste lacher om eigen grappen','Meest gênante dronken verhaal','Ergste puberteit','Meest gênante jeugdfoto\'s','Grootste struikelaar','Meest rampzalige roddelappje','Meest verkeerde songteksten','Slechtst getimede scheet','Meeste spiegelgesprekken','Grootste camera-aan-blunder','Pijnlijkste ex-like','Snelste blozer','Meeste tattoospijt','Meest gênante liefdesbrief','Grootste verrassingsverklapper','Meeste handen bij een knuffel','Grootste naamblunder',
-'Meest dramatisch','Meest koppig','Slechtste verliezer','Meest overtuigd van eigen gelijk','Meest bijgelovig','Snelste filmhuiler','Grootste groepsmoeder','Slechtste geheimhouder','Meest competitief','Slechtst in nee zeggen','Meest besluiteloos','Kortste lontje','Meest naïef','Grootste complotdenker','Slechtste smoesjes','Grootste hypochonder','Grootste luiwammes','Grootste overdrijver','Meest perfectionistisch','Slechtste stilzitter','Meest onterechte zelfvertrouwen','Meeste internetruzies','Zwaarste mannengriep','Meeste "zie je wel"','Meeste meningen zonder kennis',
-'Eerst dronken','Langste "nog eentje"','Stilste vertrekker','Snelst emotioneel','Diepste nachtelijke gesprekken','Zwaarste kater','Eerst op tafel','Meeste shotjes besteld','Meeste dronken appjes naar de ex','Meeste spullen kwijt na het stappen','Minst geloofwaardige "ik drink niet"','Meeste nachtelijke kapsalons','Slechtste en fanatiekste danser','Grootste microfoonclaimer','Eerst de club uit gezet','Meeste taxislaapjes','Meeste wc-vriendschappen','Beste DJ, volgens zichzelf','Langste adem op een feest','Eerst naar huis','Domste weddenschap','Pijnlijkst eerlijk na drank','Meeste nachtelijke telefoontjes','Meeste kwijtgeraakte schoenen','Meeste "ik drink nooit meer"','Leukste stapmaatje',
-'Eerste miljonair','Snelst blut','Grootste Tikkie-ontduiker','Kleinste Tikkie','Meest onnodige aankoop','Eerste piramidespel-slachtoffer','Minst verdiende promotie','Meeste ziekmeldingen op maandag','Eerste ontslag om te reizen','Meeste vergeten abonnementen','Meeste angst voor de bankapp','Snelst failliete bedrijf','Meest gierig','Grootste Thuisbezorgd-klant','Snelst verbraste loterijprijs','Leukste baas','Vreselijkste baas','Meeste werkpraat op feestjes','Meeste werkuren vanuit bed','Grootste cryptoprediker','Grootste afdinger bij de Hema','Duurste domme berichtje','Vaagste baan','Eerste koper van een rijk-worden-cursus','Vaakst portemonnee "vergeten"',
-'Eerst getrouwd','Meeste kinderen','Grootste kans op een leven in het buitenland','Grootste kans op roem','Grootste kans op foute roem','Meest honkvast','Coolste opa of oma','Strengste ouder','Grootste kans op een realityshow','Eerst in een camper','Heftigste midlifecrisis','Beste burgemeesterskandidaat','Grootste kans op een eigen boek','Oudste telefoon over tien jaar','Grootste kans op een ruimtereis','Grootste kans op een yogaschool op Bali','Minst beluisterde podcast','Eerste huizenbezitter','Eerst gestopt met werken','Rijkste van de groep','Langst een feestbeest','Meeste katten later','Grootste toekomstige klaagbuur','Grootste kans op een tiny house','Grootste kans op de Quote 500','Meest chaotische liefdesleven later',
-'Meeste telefoontijd','Meeste selfies','Meeste ongevraagde stories','Traagste appreageerder','Langste stilte na de blauwe vinkjes','Meeste groepsapps','Meest cringe oude Facebookposts','Grootste stille Instagramstalker','Meeste commentruzies','Meeste screenshots van gesprekken','Grootste kans op een viraal valfilmpje','Meeste schermtijd','Leegste batterij','Meeste ongelezen mails','Grootste TikTok-danser','Meest gênante gebruikersnaam','Meest passief-agressieve "oké."','Grootste nepnieuwsslachtoffer','Meeste geheime accounts','Langste spraakberichten','Meeste foodfoto\'s','Snelste ochtendscroller','Slechtste opnemer','Langste "aan het typen…" voor "ok"','Grootste blauwe-vinkjesverstopper',
-'Langste overlever in een zombie-apocalyps','Eerste slachtoffer in een horrorfilm','Slimste bankovervaller','Snelste verrader bij een verhoor','Beste overlever op een onbewoond eiland','Kortst zonder telefoon','Grootste kanshebber bij Wie is de Mol','Meest verdachte mol','Beste Robinson-kandidaat','Eerst uit het Big Brother-huis','Grootste escaperoom-baas','Snelst verdwaald in de IKEA','Grootste kans op een wereldoorlog','Gezelligste alienontvoering','Beste sekteleider','Eerste sektelid','Snelste telefoonredder bij brand','Langste dubbelleven','Eerste verdachte heks','Minste marshmallowgeduld','Eerste opgever bij de Elfstedentocht','Domste overvaller','Snelste deal met de duivel','Snelst gek in quarantaine','Beste ontsnappingsmaatje','Grootste zelfbenoemde koning',
-'Grootste flirt','Snelst verliefd','Meeste exen','Slechtste smaak in dates','Meest rampzalige date','Eerst terug bij een ex','Grootste ghoster','Meest romantisch','Meest jaloers','Langste swipe-carrière','Eerst getrouwd in Vegas','Grootste baristacrush','Meeste crushes per jaar','Grootste kans op een vakantiehuwelijk','Slechtste wingman','Beste wingman','Meest cringe openingszin','Meeste "wat zijn we eigenlijk"-situaties','Meest onbewuste flirt','Meeste "hey, wat doe je?" om 23:00','Grootste Married at First Sight-kandidaat','Eerst verliefd op een AI','Meeste vergeten jubilea','Grootste ex-speurder','Meeste dates voor gratis eten','Hoogste eisen','Laffste uitmaker',
-'Grootste roddelaar','Meest nep','Minst betrouwbaar met geheimen','Meest egoïstisch','Meeste praat over zichzelf','Vaakst te laat','Meeste last-minute afzeggingen','Eerst weg voor een nieuwe liefde','Meest arrogant','Makkelijkste leugenaar','Meest verwend','Meeste advies voor niks','Meest passief-agressief','Meeste geheimen voor de groep','Goedkoopste verrader','Grootste aansteller','Meest boze "ik ben niet boos"','Minste initiatief','Grootste aandachtstrekker','Meest veranderd','Beste ophaler bij het politiebureau','Stiekeme favoriet','Grootste baas van de groep','Meest ongevraagd eerlijk','Snelste groepsapp-verlater','Meeste meningen over andermans relatie',
-'Beste knuffels','Leukste vakantiemaatje','Beste noodnummer','Beste muzieksmaak','Beste kok','Grootste hart','Grappigste van de groep','Beste cadeaus','Beste geheugen voor details','Beste toekomstige ouder','Snelste verhuishulp','Beste verhalenverteller','Beste trooster','Meest loyaal','Meeste rust','Stiekem het slimst','Mooiste glimlach','Beste eilandmaatje','Beste organisator','Meest gegroeid','Beste adviseur','Beste getuige',
-'Lekkerste kont','Hoogste bodycount','Luidst in bed','Meeste walks of shame','Gekste plek','Meest verborgen fotomap','Meest kinky','Beste zoener','Slechtste zoener','Meeste one-night stands','Slechtst getimede verkeerde naam','Vieste zoekgeschiedenis','Meest sexy onderbroek','Eerste OnlyFans','Langste droogteperiode','Meest dubbel gedatet','Grootste geheime crush in de groep','Eerst naar de parenclub','Meeste zoenen binnen de vriendengroep','Meest geheimzinnige liefdesleven','Meest verleidelijke blik','Grootste kans op een BN\'er in bed','Beste masseur','Wildste fantasieën','Eerst naar Temptation Island','Meest ongebruikte seksspeeltje','Slechtst stil met de buren','Meest schunnige grappen','Meest verboden zoenplek'
-];
 {
 const Q = [];
-QCATS.forEach(c => c.q.forEach(t => Q.push({ c: c.id, t, title: (typeof QTITLES !== 'undefined' && QTITLES[Q.length]) || t.replace(/^Wie /, '').replace(/\?$/, '') })));
+QCATS.forEach(c => c.q.forEach(t => Q.push({ c: c.id, t })));
 /* Vaste naam per vraag (uit de tekst), zodat elke telefoon onthoudt welke vragen hij al gehad heeft. */
 const QID = Q.map(q => hashStr(q.t).toString(36));
 const CAT = Object.fromEntries(QCATS.map(c => [c.id, c]));
@@ -80,7 +64,7 @@ const MQV = window.WVO_MQTT_V || 5;
 const LIBS = ['https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js', 'https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js'];
 const PRE = 'wievanons-v1/';
 const LIMIT = 20000; /* 20 seconden per vraag */
-const S = { pid: null, name: '', code: null, game: null, players: {}, shown: 'home', pend: null, arKey: null, adv: null, ready: false, entering: false, wl: null, qSeen: {}, upKey: null, tKey: null, visSince: Date.now() };
+const S = { av: null, pid: null, name: '', code: null, game: null, players: {}, shown: 'home', pend: null, arKey: null, adv: null, ready: false, entering: false, wl: null, qSeen: {}, upKey: null, tKey: null, visSince: Date.now() };
 const N = { c: null, bi: 0, ok: false, waiters: [], lastG: {} };
 const LINES = {
   one: ['De groep heeft gesproken.', 'Ontkennen heeft geen zin.', 'Het is officieel.', 'Eerlijk is eerlijk.', 'Wie zwijgt, stemt toe.', 'Niks aan te doen.', 'Dit gaat in de notulen.', 'Geen verrassing eigenlijk.'],
@@ -315,7 +299,7 @@ async function enter(code, g, fresh) {
   if (S.code !== code) { S.entering = false; return; }
   const old = S.players[S.pid];
   const mine = old && old.gc === S.game.created ? old : null;
-  setPlayer(S.pid, { name: S.name, gc: S.game.created, joined: (mine && mine.joined) || Date.now(), left: false, votes: (mine && mine.votes) || {}, sq: seenList().join('.') });
+  setPlayer(S.pid, { name: S.name, gc: S.game.created, joined: (mine && mine.joined) || Date.now(), left: false, votes: (mine && mine.votes) || {}, sq: seenList().join('.'), av: S.av });
   S.entering = false;
   render(); wake();
 }
@@ -399,12 +383,57 @@ function showAtten(on, key, pid, name) {
   const el = $('atten'); if (!el) return;
   if (on) {
     const id = pid || S.pid, nm = name || S.name || nameOf(id);
-    $('attenFace').innerHTML = face(id, { eyes: 1, mouth: 3 });
+    $('attenFace').innerHTML = pface(id, { eyes: 1, mouth: 3 });
     $('attenName').textContent = `Hé ${nm}!`;
     $('attenLine').textContent = pickLine(ATTEN, (key || '') + id);
   }
   el.hidden = !on;
   if (on) { siren(); const b = el.querySelector('button'); if (b) b.focus(); }
+}
+
+/* ---------- avatars ---------- */
+/* Een avatar is zes keuzes: kleur, haar, ogen, neus, mond, wangen. Alleen geldige nummers tellen, dus niemand kan via de server rare tekst in een gezicht stoppen. */
+const AVN = [FACE_COLORS.length, 6, 4, 3, 4, 2];
+const AV = { open: false, off: -1, cur: null };
+function avOk(a) { return Array.isArray(a) && a.length === 6 && a.every((v, k) => Number.isInteger(v) && v >= 0 && v < AVN[k]) ? a : null; }
+function avParts(a) { a = avOk(a); return a ? { col: FACE_COLORS[a[0]], hair: a[1], eyes: a[2], nose: a[3], mouth: a[4], cheeks: a[5] } : {}; }
+function avFrom(seed) { const f = faceParts(seed); return [Math.max(0, FACE_COLORS.indexOf(f.col)), f.hair, f.eyes, f.nose, f.mouth, f.cheeks]; }
+function pface(id, o, cls) { const p = S.players[id]; return face(id, { ...avParts(p && p.av), ...(o || {}) }, cls); }
+function avAct(a, d) {
+  if (a === 'avopen') {
+    if (O.on) {
+      const nm = O.cfg.names[Number(d.i)];
+      if (O.phase !== 'setup' || nm == null) return;
+      AV.off = Number(d.i); AV.cur = (avOk(O.cfg.av[nm.toLowerCase()]) || avFrom(offId(nm))).slice();
+    } else { AV.off = -1; AV.cur = (S.av || avFrom(S.pid)).slice(); }
+    AV.open = true; return rAv();
+  }
+  if (!AV.open) return;
+  if (a === 'avset') { const k = Number(d.k), v = Number(d.v); if (k >= 0 && k < 6 && v >= 0 && v < AVN[k]) AV.cur[k] = v; return rAv(); }
+  if (a === 'avrand') { AV.cur = AVN.map(n => Math.floor(Math.random() * n)); return rAv(); }
+  if (a === 'avclose') { AV.open = false; return rAv(); }
+  if (a === 'avdone') {
+    if (AV.off >= 0) { const nm = O.cfg.names[AV.off]; if (nm != null) { O.cfg.av[nm.toLowerCase()] = AV.cur.slice(); offCfgSave(); } }
+    else {
+      S.av = AV.cur.slice(); ls.set('wvo-av', JSON.stringify(S.av));
+      const me = S.players[S.pid];
+      if (S.code && me) setPlayer(S.pid, { ...me, av: S.av });
+    }
+    AV.open = false; rAv(); render();
+  }
+}
+function rAv() {
+  const el = $('avedit'); if (!el) return;
+  if (!AV.open) { el.hidden = true; el.innerHTML = ''; return; }
+  const a = AV.cur, offName = AV.off >= 0 ? O.cfg.names[AV.off] : null;
+  const seed = offName != null ? offId(offName) : S.pid;
+  const row = (k, n, label) => `<div class="avrow"><span>${label}</span><div class="avopts">${Array.from({ length: n }, (_, v) => {
+    const b = a.slice(); b[k] = v;
+    return `<button class="avopt" data-a="avset" data-k="${k}" data-v="${v}" aria-pressed="${a[k] === v}" aria-label="${label} ${v + 1}">${face(seed, avParts(b))}</button>`;
+  }).join('')}</div></div>`;
+  const cols = `<div class="avrow"><span>Kleur</span><div class="avopts">${FACE_COLORS.map((c, v) => `<button class="avcol" data-a="avset" data-k="0" data-v="${v}" aria-pressed="${a[0] === v}" aria-label="Kleur ${v + 1}" style="background:${c}"></button>`).join('')}</div></div>`;
+  el.innerHTML = `<div class="card avbox" role="dialog" aria-modal="true" aria-label="Avatar kiezen"><h3>${offName != null ? `Avatar van ${esc(offName)}` : 'Kies je avatar'}</h3><div class="avprev">${face(seed, avParts(a))}</div>${cols}${row(1, 6, 'Haar')}${row(2, 4, 'Ogen')}${row(3, 3, 'Neus')}${row(4, 4, 'Mond')}${row(5, 2, 'Wangen')}<div class="hostbar"><button class="btn" data-a="avdone">Klaar</button><button class="btn alt" data-a="avrand">Verras me</button></div><button class="link" data-a="avclose">Annuleren</button></div>`;
+  el.hidden = false;
 }
 
 /* ---------- spelers & telling ---------- */
@@ -493,6 +522,7 @@ function advance(from) {
 function act(a, d) {
   const g = S.game;
   if (a === 'attendone') { showAtten(false); if (O.on && O.phase === 'late') offNext(); return; }
+  if (a.startsWith('av')) return avAct(a, d);
   if (O.on) return offAct(a, d);
   if (a === 'offline') return offEnter();
   if (a === 'new') return createGame();
@@ -539,8 +569,8 @@ function rLobby(g) {
   let h = `<div class="card codebox"><div class="lbl">Spelcode</div><div class="code">${esc(g.code)}</div><p>Vrienden openen deze website en vullen de code in.</p><button class="btn" data-a="share">Uitnodiging delen</button></div>`;
   h += `<div class="card"><h3>Spelers (${ps.length})</h3><ul class="plist">${ps.map(p => {
     const tags = [p.id === g.host ? 'host' : '', p.id === S.pid ? 'jij' : ''].filter(Boolean).join(' · ');
-    return `<li>${face(p.id)}${esc(p.name)}${tags ? `<br><span class="tag">${tags}</span>` : ''}${host && p.id !== S.pid ? `<button class="kick" data-a="kick" data-id="${esc(p.id)}" aria-label="${esc(p.name)} verwijderen">×</button>` : ''}</li>`;
-  }).join('')}</ul>${ps.length < 3 ? '<p class="small">Met 3 of meer spelers wordt het pas echt spannend.</p>' : ''}</div>`;
+    return `<li>${p.id === S.pid ? `<button class="avbtn" data-a="avopen" aria-label="Kies je avatar">${pface(p.id)}</button>` : pface(p.id)}${esc(p.name)}${tags ? `<br><span class="tag">${tags}</span>` : ''}${host && p.id !== S.pid ? `<button class="kick" data-a="kick" data-id="${esc(p.id)}" aria-label="${esc(p.name)} verwijderen">×</button>` : ''}</li>`;
+  }).join('')}</ul>${ps.length < 3 ? '<p class="small">Met 3 of meer spelers wordt het pas echt spannend.</p>' : ''}<button class="btn alt" data-a="avopen" style="margin:14px 0 0">Kies je avatar</button></div>`;
   if (host) {
     h += `<div class="card"><h3>Instellingen</h3>
 <div class="row"><span>Aantal vragen</span><div class="seg">${[15, 25, 40, 'all'].map(c => `<button data-a="count" data-v="${c}" aria-pressed="${g.count === c}">${c === 'all' ? 'Alles' : c}</button>`).join('')}</div></div>
@@ -566,8 +596,8 @@ function rQ(g) {
 <div class="card qcard"><h2>${esc(q.t)}</h2></div>
 <div class="timer${left <= 5000 ? ' low' : ''}" role="timer" aria-label="Seconden over"><b id="tnum">${Math.ceil(left / 1000)}</b><span class="tbar"><i id="tbar" style="width:${(left / LIMIT) * 100}%"></i></span></div>
 <p class="hint">${up ? (mine ? 'Tijd is op! Je stem is binnen.' : 'Tijd is op! Je was te laat.') : mine ? 'Gestemd! Wisselen kan tot de tijd op is.' : 'Tik op wie het best past. Op jezelf stemmen mag.'}</p>
-<div class="picks">${ps.map(p => `<button class="pick" data-a="vote" data-id="${esc(p.id)}" aria-pressed="${mine === p.id}"${up ? ' disabled' : ''}>${face(p.id)}<span>${esc(p.name)}</span></button>`).join('')}</div>
-<div class="voted"><span>Gestemd: ${voted.length} van ${ps.length}</span>${ps.map(p => face(p.id, null, voted.includes(p) ? 'on' : '')).join('')}</div>`;
+<div class="picks">${ps.map(p => `<button class="pick" data-a="vote" data-id="${esc(p.id)}" aria-pressed="${mine === p.id}"${up ? ' disabled' : ''}>${pface(p.id)}<span>${esc(p.name)}</span></button>`).join('')}</div>
+<div class="voted"><span>Gestemd: ${voted.length} van ${ps.length}</span>${ps.map(p => pface(p.id, null, voted.includes(p) ? 'on' : '')).join('')}</div>`;
   if (g.host === S.pid) h += `<div class="hostbar"><button class="btn" data-a="reveal">${voted.length < ps.length ? 'Uitslag nu tonen' : 'Uitslag tonen'}</button><button class="btn alt" data-a="skip">Overslaan</button></div>`;
   else h += `<p class="note">De uitslag komt zodra iedereen heeft gestemd of de tijd op is.</p>`;
   $('playBox').innerHTML = h; show('play');
@@ -589,20 +619,20 @@ function rReveal(g) {
   let h = `<div class="top"><span>Vraag ${g.i + 1} van ${g.order.length}</span><span class="cat">${esc((CAT[R.q.c] || CAT.lief).label)}</span></div><p class="qsmall">${esc(R.q.t)}</p>`;
   if (!R.win.length) h += `<div class="card win"><h2>Niemand stemde</h2><p>Saai! Door naar de volgende.</p></div>`;
   else if (R.split) {
-    h += `<div class="card win" data-k="${esc(R.key)}"><div class="faces">${R.win.map(id => face(id)).join('')}</div><h2>Geen winnaar</h2><p>${esc(pickLine(LINES.split, R.key))}</p></div>`;
+    h += `<div class="card win" data-k="${esc(R.key)}"><div class="faces">${R.win.map(id => pface(id)).join('')}</div><h2>Geen winnaar</h2><p>${esc(pickLine(LINES.split, R.key))}</p></div>`;
     if (g.drink) h += `<div class="drink">${esc(names(R.win))} ${R.win.length > 1 ? 'drinken' : 'drinkt'} 1 slok</div>`;
   } else {
     let line = R.unan ? pickLine(LINES.unan, R.key) : R.win.length > 1 ? pickLine(LINES.tie, R.key) : pickLine(LINES.one, R.key);
     if (R.win.length === 1 && R.voters.some(v => v[0] === R.win[0] && v[1] === R.win[0])) line += ' En stemde zelf ook nog mee.';
-    h += `<div class="card win" data-k="${esc(R.key)}"><div class="faces">${R.win.map(id => face(id)).join('')}</div><h2>${esc(names(R.win))}</h2><p>${R.top} van de ${R.voters.length} stemmen. ${esc(line)}</p></div>`;
+    h += `<div class="card win" data-k="${esc(R.key)}"><div class="faces">${R.win.map(id => pface(id)).join('')}</div><h2>${esc(names(R.win))}</h2><p>${R.top} van de ${R.voters.length} stemmen. ${esc(line)}</p></div>`;
     if (g.drink) h += `<div class="drink">${esc(names(R.win))} ${R.win.length > 1 ? 'drinken' : 'drinkt'} ${R.sips} slokken${R.unan ? ', want unaniem' : ''}</div>`;
   }
   const late = g.drink ? lateOnes(g, R) : [];
-  if (late.length) h += `<div class="drink atten-line"><span class="lf">${late.map(id => face(id, { eyes: 1, mouth: 3 })).join('')}</span><span>Te laat, dus atten: ${esc(names(late))}</span></div>`;
+  if (late.length) h += `<div class="drink atten-line"><span class="lf">${late.map(id => pface(id, { eyes: 1, mouth: 3 })).join('')}</span><span>Te laat, dus atten: ${esc(names(late))}</span></div>`;
   const mv = ((S.players[S.pid] && S.players[S.pid].votes) || {})[R.key];
   if (!O.on) h += `<p class="you">${!mv ? (late.includes(S.pid) ? 'Jij was te laat. Atten!' : 'Jij stemde niet.') : !R.split && R.right.includes(S.pid) ? 'Goed gegokt! Je zat bij de meerderheid.' : `Jij stemde op ${esc(nameOf(mv))}.`}</p>`;
   const bars = Object.entries(R.counts).sort((a, b) => b[1] - a[1]);
-  if (bars.length) h += `<div class="card"><h3>Stemmen</h3><div class="bars">${bars.map(([id, n]) => `<div class="brow">${face(id)}<span>${esc(nameOf(id))}</span><span class="tr"><i style="width:${(n / R.voters.length) * 100}%"></i></span><b>${n}</b></div>`).join('')}</div></div>`;
+  if (bars.length) h += `<div class="card"><h3>Stemmen</h3><div class="bars">${bars.map(([id, n]) => `<div class="brow">${pface(id)}<span>${esc(nameOf(id))}</span><span class="tr"><i style="width:${(n / R.voters.length) * 100}%"></i></span><b>${n}</b></div>`).join('')}</div></div>`;
   if (g.host === S.pid) h += `<button class="btn" data-a="next">${g.i + 1 >= g.order.length ? 'Naar de eindstand' : 'Volgende vraag'}</button>`;
   else h += `<p class="note" style="margin-bottom:12px">Wachten tot ${esc(g.hostName || 'de host')} doorgaat…</p>`;
   const box = $('revealBox');
@@ -613,22 +643,71 @@ function rReveal(g) {
   const ak = `${g.code}-${g.created}-${R.key}`;
   if (!O.on && late.includes(S.pid) && ls.get('wvo-alarm') !== ak) { ls.set('wvo-alarm', ak); showAtten(true, R.key); }
 }
-/* Ieder krijgt de vraag waarop hij het grootste deel van de stemmen kreeg; liefst geen twee keer dezelfde titel. */
-function titlesFor(ps, rounds) {
-  const c = ps.map(p => ({ id: p.id, list: rounds.map(r => ({ r, n: r.counts[p.id] || 0, of: r.voters.length })).filter(x => x.n).map(x => ({ ...x, sh: x.n / x.of })).sort((a, b) => b.sh - a.sh || b.n - a.n) }));
-  c.sort((a, b) => ((b.list[0] || {}).sh || 0) - ((a.list[0] || {}).sh || 0) || ((b.list[0] || {}).n || 0) - ((a.list[0] || {}).n || 0));
-  const taken = new Set(), out = {};
-  c.forEach(x => { const pick = x.list.find(y => !taken.has(y.r.k)) || x.list[0]; if (pick) { taken.add(pick.r.k); out[x.id] = pick; } });
+/* ---------- eindtitels: op basis van hoe het spel liep ---------- */
+const CAT_TITLE = { looks: 'Opvallende Verschijning', gewoontes: 'Rare Snuiter', genant: 'Wandelende Blunder', karakter: 'Dramamachine', feest: 'Feestbeest', geld: 'Toekomstig Failliet', toekomst: 'Grote Belofte', online: 'Schermzombie', reis: 'Vakantieramp', eten: 'Smulpaap', vroeger: 'Schoolpleinlegende', watals: 'Rampenfilmheld', liefde: 'Hartenbreker', eerlijk: 'Slechterik van de Avond', lief: 'Groepsknuffel', ondeugend: 'Stoute Schoen' };
+const FALLBACK = [
+  ['Grijze Muis', s => `Kreeg ${s.got} ${s.got === 1 ? 'stem' : 'stemmen'} en viel verder nergens op. Knap gedaan.`],
+  ['Stille Kracht', s => `Stemde ${s.cast}× en hield zich verder verdacht rustig.`],
+  ['Mysterieuze Gast', () => 'Niemand weet precies wat diegene vanavond heeft gedaan.'],
+  ['Middenmoter', s => `${s.got} ${s.got === 1 ? 'stem' : 'stemmen'}. Niet te veel, niet te weinig. Typisch.`],
+  ['Wildcard', () => 'Onvoorspelbaar. Houd deze in de gaten.']
+];
+function endTitles(g, ps, rounds, tot) {
+  const st = {};
+  ps.forEach(p => { st[p.id] = { got: 0, wins: 0, unan: 0, self: 0, cast: 0, maj: 0, lone: 0, miss: 0, sips: (tot[p.id] || {}).sips || 0, cat: {}, to: {} }; });
+  rounds.forEach(r => {
+    if (!r.voters.length) return;
+    const voted = new Set(r.voters.map(v => v[0]));
+    ps.forEach(p => { if (!voted.has(p.id)) st[p.id].miss++; });
+    Object.entries(r.counts).forEach(([id, n]) => { const s = st[id]; if (s) { s.got += n; s.cat[r.q.c] = (s.cat[r.q.c] || 0) + n; } });
+    if (!r.split) r.win.forEach(id => { const s = st[id]; if (s) { s.wins++; if (r.unan) s.unan++; } });
+    r.voters.forEach(([v, t]) => {
+      const s = st[v]; if (!s) return;
+      s.cast++;
+      if (v === t) s.self++; else s.to[t] = (s.to[t] || 0) + 1;
+      if (!r.split && r.win.includes(t)) s.maj++;
+      if (r.counts[t] === 1 && r.voters.length >= 3) s.lone++;
+    });
+  });
+  const fav = s => Object.entries(s.to).sort((x, y) => y[1] - x[1])[0];
+  const A = [
+    ['Hoofdverdachte', s => s.got >= 3 ? s.got : null, s => `Kreeg ${s.got} stemmen. Niemand kreeg er meer.`],
+    ['Volksvijand Nummer 1', s => s.unan ? s.unan * 100 + s.got : null, s => `Werd ${s.unan}× unaniem gekozen. De groep is eruit.`],
+    ['Narcist', s => s.self >= 2 ? s.self : null, s => `Stemde ${s.self}× op zichzelf. Zelfkennis of zelfliefde?`],
+    ['Stalker', s => { const f = fav(s); return f && f[1] >= 3 && f[1] >= s.cast * 0.4 ? f[1] : null; }, s => { const f = fav(s); return `Stemde ${f[1]}× op ${nameOf(f[0])}. Is alles goed thuis?`; }],
+    [g.drink ? 'Atkampioen' : 'Slome Duikelaar', s => s.miss >= 2 ? s.miss : null, s => `Was ${s.miss}× te laat met stemmen.${g.drink ? ' Proost.' : ''}`]
+  ];
+  const LATE = [
+    ['Dwarsligger', s => s.lone >= 2 ? s.lone : null, s => `Stemde ${s.lone}× als enige op iemand. Ziet dingen die wij niet zien.`],
+    ['Kuddedier', s => s.cast >= 4 && s.maj / s.cast >= 0.6 ? s.maj / s.cast : null, s => `Stemde ${s.maj} van de ${s.cast} keer met de meerderheid mee. Eigen mening? Nooit van gehoord.`],
+    ['Bodemloze Put', s => g.drink && s.sips >= 6 ? s.sips : null, s => `Moest ${s.sips} slokken drinken. Hydrateren is belangrijk.`],
+    ['Onschuldig Lammetje', s => s.got === 0 ? 1 : null, () => 'Kreeg de hele avond geen enkele stem. Verdacht.']
+  ];
+  const out = {};
+  const award = list => list.forEach(([t, sc, why]) => {
+    let best = null, bs = -Infinity;
+    ps.forEach(p => { if (out[p.id]) return; const v = sc(st[p.id]); if (v != null && v > bs) { bs = v; best = p.id; } });
+    if (best) out[best] = { t, why: why(st[best]) };
+  });
+  award(A);
+  /* Wie nog niks heeft, krijgt een titel bij de soort vragen waarop die de meeste stemmen kreeg. */
+  const used = new Set(), cand = [];
+  ps.forEach(p => { Object.entries(st[p.id].cat).forEach(([c, n]) => { if (n >= 2 && CAT[c]) cand.push([p.id, c, n]); }); });
+  cand.sort((x, y) => y[2] - x[2]);
+  cand.forEach(([id, c, n]) => { if (out[id] || used.has(c)) return; used.add(c); out[id] = { t: CAT_TITLE[c] || CAT[c].label, why: `Scoorde ${n} stemmen bij de vragen uit ${CAT[c].label}.` }; });
+  award(LATE);
+  let f = 0;
+  ps.forEach(p => { if (!out[p.id]) { const [t, why] = FALLBACK[f++ % FALLBACK.length]; out[p.id] = { t, why: why(st[p.id]) }; } });
   return out;
 }
 function rEnd(g) {
   const rounds = tally(g, g.order.length - 1), tot = totals(rounds);
-  const ps = inGame().filter(p => !p.left || tot[p.id]).sort((a, b) => (a.joined || 0) - (b.joined || 0));
-  const T = titlesFor(ps, rounds);
+  const ps = inGame().filter(p => !p.left || tot[p.id]).sort((a, b) => (a.joined || 0) - (b.joined || 0) || (a.id < b.id ? -1 : 1));
+  const T = endTitles(g, ps, rounds, tot);
   let h = `<h2 class="title">Jullie titels</h2><p class="hint">Geen winnaars vanavond, alleen bewijs.</p><div class="card">${ps.map(p => {
     const t = T[p.id], sips = (tot[p.id] || {}).sips || 0;
-    const extra = g.drink && sips ? ` · ${sips} ${sips === 1 ? 'slok' : 'slokken'}` : '';
-    return `<div class="award">${face(p.id)}<div><b>${esc(p.name)}</b>${t ? `<span class="ttl">${esc(t.r.q.title)}</span><small>${t.n} van de ${t.of} stemmen${extra}</small>` : `<span class="ttl">Meest onschuldig</span><small>Kreeg de hele avond geen enkele stem. Verdacht.${extra}</small>`}</div></div>`;
+    const extra = g.drink && sips && t.t !== 'Bodemloze Put' ? ` · ${sips} ${sips === 1 ? 'slok' : 'slokken'}` : '';
+    return `<div class="award">${pface(p.id)}<div><b>${esc(p.name)}</b><span class="ttl">${esc(t.t)}</span><small>${esc(t.why)}${extra}</small></div></div>`;
   }).join('')}</div>`;
   if (g.host === S.pid) h += `<button class="btn" data-a="again">Nog een potje</button>`;
   else h += `<p class="note" style="margin-bottom:12px">${esc(g.hostName || 'De host')} kan een nieuw potje starten.</p>`;
@@ -647,11 +726,13 @@ function offCfg() {
   c = c && typeof c === 'object' ? c : {};
   const names = Array.isArray(c.names) ? c.names.filter(n => typeof n === 'string' && n.trim()).slice(0, 12) : [];
   const cats = Array.isArray(c.cats) ? c.cats.filter(id => CAT[id]) : QCATS.map(x => x.id);
-  return { names, count: c.count === 'all' || [15, 25, 40].includes(c.count) ? c.count : 15, drink: c.drink !== false, cats: cats.length ? cats : QCATS.map(x => x.id) };
+  const av = {};
+  if (c.av && typeof c.av === 'object') Object.keys(c.av).forEach(k => { const a = avOk(c.av[k]); if (a) av[k] = a; });
+  return { names, count: c.count === 'all' || [15, 25, 40].includes(c.count) ? c.count : 15, drink: c.drink !== false, cats: cats.length ? cats : QCATS.map(x => x.id), av };
 }
 function offCfgSave() {
   const g = S.game;
-  ls.set('wvo-off', JSON.stringify({ names: O.cfg.names, count: g.count, drink: g.drink, cats: g.cats }));
+  ls.set('wvo-off', JSON.stringify({ names: O.cfg.names, count: g.count, drink: g.drink, cats: g.cats, av: O.cfg.av }));
 }
 function offSave() {
   if (!O.on || O.phase === 'setup') { ls.del('wvo-offgame'); return; }
@@ -692,7 +773,7 @@ function offStartGame() {
   const order = pickOrder(g);
   if (!order) return;
   S.players = {};
-  O.cfg.names.forEach((n, j) => { S.players[offId(n)] = { name: n, gc: g.created, joined: j + 1, left: false, votes: {} }; });
+  O.cfg.names.forEach((n, j) => { S.players[offId(n)] = { name: n, gc: g.created, joined: j + 1, left: false, votes: {}, av: O.cfg.av[n.toLowerCase()] || null }; });
   S.game = { ...g, status: 'q', i: 0, order, used: [...(g.used || []), ...order].slice(-400), timeUp: false, updated: Date.now() };
   offQuestion();
 }
@@ -800,9 +881,9 @@ function rOffSetup(g) {
   const n = g.count === 'all' ? tot : Math.min(g.count, tot);
   const old = $('oname') ? $('oname').value : '';
   let h = `<div class="card offhead"><h3>Offline spelen</h3><p>Geen internet nodig. Eén telefoon gaat rond: iedereen stemt om de beurt, stiekem, en geeft hem dan door.</p></div>`;
-  h += `<div class="card"><h3>Spelers (${names.length})</h3><ul class="plist">${names.map((nm, j) => `<li>${face(offId(nm))}${esc(nm)}<button class="kick" data-a="odel" data-i="${j}" aria-label="${esc(nm)} verwijderen">×</button></li>`).join('')}</ul>
+  h += `<div class="card"><h3>Spelers (${names.length})</h3><ul class="plist">${names.map((nm, j) => `<li><button class="avbtn" data-a="avopen" data-i="${j}" aria-label="Avatar van ${esc(nm)} kiezen">${face(offId(nm), avParts(O.cfg.av[nm.toLowerCase()]))}</button>${esc(nm)}<button class="kick" data-a="odel" data-i="${j}" aria-label="${esc(nm)} verwijderen">×</button></li>`).join('')}</ul>
 <div class="addrow"><input class="in" id="oname" maxlength="16" autocomplete="off" placeholder="Naam" aria-label="Naam van een speler"><button class="btn alt" data-a="oadd">Toevoegen</button></div>
-${names.length < 3 ? '<p class="small" style="margin:10px 0 0">Met 3 of meer spelers wordt het pas echt spannend.</p>' : ''}</div>`;
+<p class="small" style="margin:10px 0 0">Tik op een gezicht om de avatar te kiezen.${names.length < 3 ? ' Met 3 of meer spelers wordt het pas echt spannend.' : ''}</p></div>`;
   h += `<div class="card"><h3>Instellingen</h3>
 <div class="row"><span>Aantal vragen</span><div class="seg">${[15, 25, 40, 'all'].map(c => `<button data-a="count" data-v="${c}" aria-pressed="${g.count === c}">${c === 'all' ? 'Alles' : c}</button>`).join('')}</div></div>
 <div class="row"><span>Drankspel</span><button class="switch" data-a="drink" aria-pressed="${!!g.drink}" aria-label="Drankspel aan of uit"></button></div>
@@ -822,14 +903,14 @@ function rOffQ(g) {
 <div class="prog"><i style="width:${(g.i / g.order.length) * 100}%"></i></div>
 <div class="card qcard"><h2>${esc(q.t)}</h2></div>`;
   if (O.phase === 'pass') {
-    h += `<div class="card pass">${face(who)}<p>Geef de telefoon aan</p><h2>${esc(p.name)}</h2><p class="small">${O.k ? 'Niet meekijken bij de anderen!' : `${esc(p.name)} begint. Niet meekijken!`}</p><button class="btn" data-a="oshow">Ik ben ${esc(p.name)}</button></div>
-<div class="voted"><span>Gestemd: ${O.k} van ${O.turn.length}</span>${O.turn.map((id, j) => face(id, null, j < O.k ? 'on' : '')).join('')}</div>
+    h += `<div class="card pass">${pface(who)}<p>Geef de telefoon aan</p><h2>${esc(p.name)}</h2><p class="small">${O.k ? 'Niet meekijken bij de anderen!' : `${esc(p.name)} begint. Niet meekijken!`}</p><button class="btn" data-a="oshow">Ik ben ${esc(p.name)}</button></div>
+<div class="voted"><span>Gestemd: ${O.k} van ${O.turn.length}</span>${O.turn.map((id, j) => pface(id, null, j < O.k ? 'on' : '')).join('')}</div>
 <div class="hostbar"><button class="btn alt" data-a="skip">Vraag overslaan</button><button class="btn alt" data-a="ostop">Stoppen</button></div>`;
   } else {
     const left = Math.max(0, O.until - Date.now());
     h += `<div class="timer${left <= 5000 ? ' low' : ''}" role="timer" aria-label="Seconden over"><b id="tnum">${Math.ceil(left / 1000)}</b><span class="tbar"><i id="tbar" style="width:${(left / LIMIT) * 100}%"></i></span></div>
 <p class="hint">${esc(p.name)}, tik op wie het best past. Op jezelf stemmen mag.</p>
-<div class="picks">${ps.map(x => `<button class="pick" data-a="opick" data-id="${esc(x.id)}" aria-pressed="${O.sel === x.id}">${face(x.id)}<span>${esc(x.name)}</span></button>`).join('')}</div>
+<div class="picks">${ps.map(x => `<button class="pick" data-a="opick" data-id="${esc(x.id)}" aria-pressed="${O.sel === x.id}">${pface(x.id)}<span>${esc(x.name)}</span></button>`).join('')}</div>
 <button class="btn" data-a="ovote"${O.sel ? '' : ' disabled'}>${O.sel && S.players[O.sel] ? `Stem op ${esc(S.players[O.sel].name)} en geef door` : 'Kies eerst iemand'}</button>`;
   }
   $('playBox').innerHTML = h; show('play');
@@ -845,7 +926,10 @@ document.addEventListener('click', e => {
   wake();
 });
 $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') joinGame($('codeIn').value); });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'oname') { e.preventDefault(); act('oadd', {}); } });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target && e.target.id === 'oname') { e.preventDefault(); act('oadd', {}); }
+  if (e.key === 'Escape' && AV.open) act('avclose', {});
+});
 $('name').addEventListener('input', () => { S.name = $('name').value.trim(); ls.set('wvo-name', S.name); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
@@ -858,6 +942,7 @@ addEventListener('hashchange', () => { const hc = hashCode(); if (hc && hc !== S
 S.pid = ls.get('wvo-pid') || ('p' + Math.random().toString(36).slice(2, 12));
 ls.set('wvo-pid', S.pid);
 $('name').value = ls.get('wvo-name') || '';
+try { S.av = avOk(JSON.parse(ls.get('wvo-av') || 'null')); } catch { S.av = null; }
 setInterval(tick, 250);
 const offResumed = !hashCode() && offRestore();
 connect(offResumed ? null : ls.get('wvo-code'));
