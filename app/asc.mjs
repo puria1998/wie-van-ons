@@ -78,7 +78,7 @@ const IAPS = [{
     { locale: 'en-US', name: 'Op Volgorde', description: 'Bonus game: rank your friends.' }
   ],
   reviewNote: 'Unlocks the party game "Op Volgorde" (Dutch for "In Order"). Tap the "Op Volgorde" tile on the start screen, then "Ontgrendel voor € 1,99". After buying, "Op Volgorde starten" creates a game; only the host needs the purchase, friends join for free. To test alone: buy it, then tap "Offline spelen op één telefoon" and add three names. "Aankopen herstellen" restores the purchase.',
-  screenshot: 'iap-review.b64'
+  screenshot: 'review-shot.mjs'
 }];
 async function setupIap(app, cfg) {
   const warn = m => console.log(`::warning::${m}`);
@@ -162,8 +162,8 @@ async function setupIap(app, cfg) {
   /* 5. screenshot voor Apple's controleurs */
   await step('review-screenshot', async () => {
     try { const r = await soft('GET', `/v2/inAppPurchases/${id}/appStoreReviewScreenshot`); if (r.data) return; } catch (e) { if (e.status !== 404) throw e; }
-    const file = new URL('./' + cfg.screenshot, import.meta.url);
-    const bytes = Buffer.from(fs.readFileSync(file, 'utf8').replace(/\s+/g, ''), 'base64');
+    const { reviewShot } = await import('./' + cfg.screenshot);
+    const bytes = await reviewShot();
     const fileName = 'op-volgorde-review.png';
     const res = (await soft('POST', '/v1/inAppPurchaseAppStoreReviewScreenshots', { data: { type: 'inAppPurchaseAppStoreReviewScreenshots',
       attributes: { fileName, fileSize: bytes.length }, relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id } } } } })).data;
