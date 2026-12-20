@@ -33,6 +33,7 @@ html = html.replace(fontLinks, appCss);
 const safeCss = `<style>
 .bar{padding-top:max(10px,env(safe-area-inset-top))}
 #avedit{padding-top:max(12px,env(safe-area-inset-top))}
+#sheet{padding-top:max(12px,env(safe-area-inset-top))}
 #atten{padding-top:max(20px,env(safe-area-inset-top))}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:12;pointer-events:none}
 </style>
