@@ -1,5 +1,5 @@
 # Bouwt de iPhone-app van Wie van ons? op een Mac van GitHub. Je hebt zelf geen Mac nodig.
-# - Bij elke wijziging: controlebuild voor de simulator, plus screenshots van de app (te vinden bij de run, onder Artifacts).
+# - Bij elke wijziging: controlebuild voor de simulator, plus screenshots van de app (bij de run en in de branch simulator-shots).
 # - Met de knop "Run workflow" en "uploaden" aangevinkt: bouwen, ondertekenen en uploaden naar App Store Connect (TestFlight).
 #   Daarvoor zijn de geheimen ASC_KEY_ID, ASC_ISSUER_ID en ASC_KEY_P8 nodig. Zie app/README.md.
 name: iOS-app
@@ -23,6 +23,8 @@ jobs:
   ios:
     runs-on: macos-26
     timeout-minutes: 45
+    permissions:
+      contents: write
     defaults:
       run:
         shell: bash
@@ -85,10 +87,23 @@ jobs:
 
       - name: Screenshots bewaren
         if: steps.mode.outputs.upload != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: simulator-screenshots
           path: ${{ runner.temp }}/shots
+
+      - name: Screenshots tonen (map simulator-shots)
+        if: steps.mode.outputs.upload != 'true' && github.event_name == 'push'
+        working-directory: ${{ runner.temp }}/shots
+        run: |
+          git init -q -b simulator-shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          printf '# Screenshots uit de iOS-simulator\n\nRun %s, commit %s.\n\n![Licht](start-licht.png)\n![Donker](start-donker.png)\n' "${{ github.run_number }}" "${{ github.sha }}" > README.md
+          git add -A && git commit -qm "Screenshots van run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" simulator-shots
+          RAW="https://raw.githubusercontent.com/${{ github.repository }}/simulator-shots"
+          printf '### De app in de iOS-simulator\n\n<img src="%s/start-licht.png" width="300"> <img src="%s/start-donker.png" width="300">\n' "$RAW" "$RAW" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Archief maken (zonder handtekening)
         if: steps.mode.outputs.upload == 'true'
