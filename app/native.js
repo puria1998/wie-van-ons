@@ -1,4 +1,4 @@
-/* Alleen in de iPhone-app: zet de app-modus aan en koppelt trillen en delen aan iOS. */
+/* Alleen in de iPhone-app: zet de app-modus aan en koppelt trillen, delen en aankopen aan iOS. */
 window.WVO_APP = 1;
 (function () {
   var P = function () { return (window.Capacitor && window.Capacitor.Plugins) || {}; };
@@ -13,6 +13,31 @@ window.WVO_APP = 1;
     }
     return true;
   });
+  /* Aankopen (StoreKit) via @capgo/native-purchases. Het spel gebruikt window.WVO_STORE. */
+  var NP = function () { return P().NativePurchases; };
+  if (NP()) {
+    var store = window.WVO_STORE = {
+      products: function (ids) {
+        return NP().getProducts({ productIdentifiers: ids, productType: 'inapp' }).then(function (r) {
+          return (r.products || []).map(function (p) { return { id: p.identifier, price: p.priceString, title: p.title }; });
+        });
+      },
+      owned: function () {
+        return NP().getPurchases({ productType: 'inapp', onlyCurrentEntitlements: true }).then(function (r) {
+          return (r.purchases || []).filter(function (t) { return !t.revocationDate; }).map(function (t) { return t.productIdentifier; });
+        });
+      },
+      buy: function (id) {
+        return NP().purchaseProduct({ productIdentifier: id, productType: 'inapp', quantity: 1 }).then(function (t) { return !!t && t.productIdentifier === id; });
+      },
+      restore: function () { return NP().restorePurchases().then(function () { return store.owned(); }); }
+    };
+    try {
+      NP().addListener('transactionUpdated', function () {
+        try { window.dispatchEvent(new Event('wvo-store')); } catch (e) {}
+      });
+    } catch (e) {}
+  }
   if (P().Share) {
     def(navigator, 'share', function (d) {
       d = d || {};
