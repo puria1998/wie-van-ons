@@ -1,0 +1,10 @@
+{
+  "appId": "io.github.puria1998.wievanons",
+  "appName": "Wie van ons?",
+  "webDir": "www",
+  "backgroundColor": "#ffd23f",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#ffd23f"
+  }
+}
