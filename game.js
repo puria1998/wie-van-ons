@@ -121,7 +121,7 @@ const awake = () => !document.hidden && Date.now() - S.visSince > 8000;
 function tick() {
   if (O.on) { offTick(); return; }
   const g = S.game;
-  if (!S.code || !g || g.status !== 'q') return;
+  if (!S.code || !g || g.status !== 'q' || gType(g) === 'ov') return;
   const key = qKey(g), left = timeLeft(g);
   const n = $('tnum'), b = $('tbar');
   if (n) { n.textContent = Math.ceil(left / 1000); n.parentNode.classList.toggle('low', left <= 5000); }
@@ -265,6 +265,8 @@ async function connect(resume) {
 /* ---------- spel maken / meedoen ---------- */
 async function createGame() {
   if (!needName()) return;
+  const t = ST.pick;
+  if (!canHost(t)) { openSheet(t); return; }
   if (!S.ready) { toast('Nog geen verbinding. Even geduld…'); return; }
   homeButtons(false); setStatus('Spel maken…');
   let code = genCode();
@@ -274,7 +276,8 @@ async function createGame() {
     code = genCode();
   }
   const now = Date.now();
-  const g = { code, host: S.pid, hostName: S.name, status: 'lobby', r: 0, i: 0, order: [], used: [], count: 25, cats: DEFAULT_CATS(), drink: true, created: now, updated: now };
+  const base = { code, host: S.pid, hostName: S.name, status: 'lobby', r: 0, i: 0, order: [], used: [], created: now, updated: now };
+  const g = t === 'ov' ? { ...base, type: 'ov', stmts: [], usedc: [], n: 10, heat: 'all', cats: [], drink: false } : { ...base, count: 25, cats: DEFAULT_CATS(), drink: true };
   pub(code + '/g', g);
   await enter(code, g, true);
   setStatus(''); homeButtons(true);
@@ -307,7 +310,7 @@ async function enter(code, g, fresh) {
   if (S.code !== code) { S.entering = false; return; }
   const old = S.players[S.pid];
   const mine = old && old.gc === S.game.created ? old : null;
-  setPlayer(S.pid, { name: S.name, gc: S.game.created, joined: (mine && mine.joined) || Date.now(), left: false, votes: (mine && mine.votes) || {}, sq: seenList().join('.'), av: S.av });
+  setPlayer(S.pid, { name: S.name, gc: S.game.created, joined: (mine && mine.joined) || Date.now(), left: false, votes: (mine && mine.votes) || {}, rk: (mine && mine.rk) || {}, cust: (mine && mine.cust) || [], sq: seenList().join('.'), oq: ovSeenList().join('.'), av: S.av });
   S.entering = false;
   render(); wake();
 }
@@ -340,7 +343,7 @@ function setPlayer(id, doc) {
 }
 async function share() {
   const url = (APP ? WEB_URL : location.origin + location.pathname) + '#' + S.code;
-  const text = `Doe mee met Wie van ons? Spelcode: ${S.code}`;
+  const text = gType(S.game) === 'ov' ? `Doe mee met Op Volgorde! Spelcode: ${S.code}` : `Doe mee met Wie van ons? Spelcode: ${S.code}`;
   try { if (navigator.share) { await navigator.share({ title: 'Wie van ons?', text, url }); return; } }
   catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Link gekopieerd. Plak hem in de groepsapp.'); }
@@ -531,6 +534,10 @@ function act(a, d) {
   const g = S.game;
   if (a === 'attendone') { showAtten(false); if (O.on && O.phase === 'late') offNext(); return; }
   if (a.startsWith('av')) return avAct(a, d);
+  if (a === 'pick') { if (GAMES[d.g]) { ST.pick = d.g; ls.set('wvo-pick', d.g); rGames(); } return; }
+  if (a === 'buy') return buyGame(d.g || ST.sheet || 'ov');
+  if (a === 'restore') return restoreBuys();
+  if (a === 'sheetclose') { ST.sheet = null; return rSheet(); }
   if (O.on) return offAct(a, d);
   if (a === 'offline') return offEnter();
   if (a === 'new') return createGame();
@@ -539,9 +546,10 @@ function act(a, d) {
   if (a === 'share') return share();
   if (a === 'leave') return leaveGame();
   if (a === 'home') { const me = S.players[S.pid]; if (me) setPlayer(S.pid, { ...me, left: true }); return leaveLocal(); }
+  if (a === 'kick') { if (g.host === S.pid) { const p = S.players[d.id]; if (p) setPlayer(d.id, { ...p, left: true }); } return; }
+  if (gType(g) === 'ov') return ovAct(a, d);
   if (a === 'vote') return vote(d.id);
   if (g.host !== S.pid) return;
-  if (a === 'kick') { const p = S.players[d.id]; if (p) setPlayer(d.id, { ...p, left: true }); return; }
   if (a === 'count') return setGame({ count: d.v === 'all' ? 'all' : Number(d.v) });
   if (a === 'drink') return setGame({ drink: !g.drink });
   if (a === 'cat') return setGame({ cats: g.cats.includes(d.id) ? g.cats.filter(x => x !== d.id) : [...g.cats, d.id] });
@@ -560,11 +568,13 @@ function show(id) {
 function render() {
   if (O.on) { rOff(); return; }
   const g = S.game;
+  theme(S.code && g ? gType(g) : null);
   if ((!g || g.status !== 'reveal') && $('atten') && !$('atten').hidden) showAtten(false);
   if (!S.code || !g) { $('hcode').textContent = ''; show('home'); return; }
   const me = S.players[S.pid];
   if (!S.entering && me && me.gc === g.created && me.left) { leaveLocal('Je bent uit het spel gehaald'); return; }
   $('hcode').textContent = g.code;
+  if (gType(g) === 'ov') { rOv(g); return; }
   if ((g.status === 'q' || g.status === 'reveal') && g.order[g.i] != null) markSeen(g.order[g.i]);
   if (g.status === 'lobby') rLobby(g);
   else if (g.status === 'q') rQ(g);
@@ -574,11 +584,7 @@ function render() {
 function rLobby(g) {
   const ps = active(), host = g.host === S.pid, P = pool(g), tot = P.cand.length;
   const n = g.count === 'all' ? tot : Math.min(g.count, tot);
-  let h = `<div class="card codebox"><div class="lbl">Spelcode</div><div class="code">${esc(g.code)}</div><p>${APP ? 'Vrienden doen mee in de app of via de gedeelde link.' : 'Vrienden openen deze website en vullen de code in.'}</p><button class="btn" data-a="share">Uitnodiging delen</button></div>`;
-  h += `<div class="card"><h3>Spelers (${ps.length})</h3><ul class="plist">${ps.map(p => {
-    const tags = [p.id === g.host ? 'host' : '', p.id === S.pid ? 'jij' : ''].filter(Boolean).join(' · ');
-    return `<li>${p.id === S.pid ? `<button class="avbtn" data-a="avopen" aria-label="Kies je avatar">${pface(p.id)}</button>` : pface(p.id)}${esc(p.name)}${tags ? `<br><span class="tag">${tags}</span>` : ''}${host && p.id !== S.pid ? `<button class="kick" data-a="kick" data-id="${esc(p.id)}" aria-label="${esc(p.name)} verwijderen">×</button>` : ''}</li>`;
-  }).join('')}</ul>${ps.length < 3 ? '<p class="small">Met 3 of meer spelers wordt het pas echt spannend.</p>' : ''}<button class="btn alt" data-a="avopen" style="margin:14px 0 0">Kies je avatar</button></div>`;
+  let h = lobbyCode(g) + lobbyPlayers(g, ps, host, 2);
   if (host) {
     h += `<div class="card"><h3>Instellingen</h3>
 <div class="row"><span>Aantal vragen</span><div class="seg">${[15, 25, 40, 'all'].map(c => `<button data-a="count" data-v="${c}" aria-pressed="${g.count === c}">${c === 'all' ? 'Alles' : c}</button>`).join('')}</div></div>
@@ -739,23 +745,30 @@ function offCfg() {
   QCATS.forEach(x => { if (!known.includes(x.id) && !cats.includes(x.id)) cats.push(x.id); });
   const av = {};
   if (c.av && typeof c.av === 'object') Object.keys(c.av).forEach(k => { const a = avOk(c.av[k]); if (a) av[k] = a; });
-  return { names, count: c.count === 'all' || [15, 25, 40].includes(c.count) ? c.count : 15, drink: c.drink !== false, cats: cats.length ? cats : DEFAULT_CATS(), av };
+  const cust = Array.isArray(c.cust) ? c.cust.filter(t => typeof t === 'string' && t.trim()).map(t => t.slice(0, 120)).slice(0, 30) : [];
+  return { names, count: c.count === 'all' || [15, 25, 40].includes(c.count) ? c.count : 15, drink: c.drink !== false, cats: cats.length ? cats : DEFAULT_CATS(), av,
+    ovn: [10, 20, 30].includes(c.ovn) ? c.ovn : 10, heat: OV_HEAT.some(h => h[0] === c.heat) ? c.heat : 'all', cust };
 }
 function offCfgSave() {
   const g = S.game;
-  ls.set('wvo-off', JSON.stringify({ names: O.cfg.names, count: g.count, drink: g.drink, cats: g.cats, av: O.cfg.av, known: QCATS.map(x => x.id) }));
+  if (g && gType(g) === 'ov') { O.cfg.ovn = g.n || 10; O.cfg.heat = g.heat || 'all'; }
+  else if (g) { O.cfg.count = g.count; O.cfg.drink = g.drink; O.cfg.cats = g.cats; }
+  ls.set('wvo-off', JSON.stringify({ names: O.cfg.names, count: O.cfg.count, drink: O.cfg.drink, cats: O.cfg.cats, av: O.cfg.av, known: QCATS.map(x => x.id), ovn: O.cfg.ovn, heat: O.cfg.heat, cust: O.cfg.cust || [] }));
 }
 function offSave() {
   if (!O.on || O.phase === 'setup') { ls.del('wvo-offgame'); return; }
   ls.set('wvo-offgame', JSON.stringify({ t: Date.now(), phase: O.phase, turn: O.turn, k: O.k, late: O.late, game: S.game, players: S.players }));
 }
 function offEnter() {
+  const t = ST.pick;
+  if (!canHost(t)) { openSheet(t); return; }
   const me = $('name').value.trim();
   O.on = true; O.cfg = offCfg(); O.phase = 'setup';
   if (me && !O.cfg.names.some(n => n.toLowerCase() === me.toLowerCase())) O.cfg.names.unshift(me);
   O.cfg.names = O.cfg.names.slice(0, 12);
   const now = Date.now();
-  S.game = { code: '', host: S.pid, hostName: '', status: 'lobby', r: 0, i: 0, order: [], used: [], count: O.cfg.count, cats: O.cfg.cats, drink: O.cfg.drink, created: now, updated: now, timeUp: false };
+  const base = { code: '', host: S.pid, hostName: '', status: 'lobby', r: 0, i: 0, order: [], used: [], created: now, updated: now, timeUp: false };
+  S.game = t === 'ov' ? { ...base, type: 'ov', stmts: [], usedc: [], n: O.cfg.ovn, heat: O.cfg.heat, cats: [], drink: false } : { ...base, count: O.cfg.count, cats: O.cfg.cats, drink: O.cfg.drink };
   S.players = {};
   offCfgSave(); setHash(null);
   render(); wake();
@@ -779,6 +792,7 @@ function offAdd() {
   const n2 = $('oname'); if (n2) n2.focus();
 }
 function offStartGame() {
+  if (gType(S.game) === 'ov') return ovOffStart();
   const g = S.game;
   if (O.cfg.names.length < 2) { toast('Voeg minstens 2 spelers toe'); return; }
   const order = pickOrder(g);
@@ -820,7 +834,7 @@ function offTimeout() {
   }
 }
 function offTick() {
-  if (O.phase !== 'vote') return;
+  if (O.phase !== 'vote' || gType(S.game) === 'ov') return;
   const left = Math.max(0, O.until - Date.now());
   const n = $('tnum'), b = $('tbar');
   if (n) { n.textContent = Math.ceil(left / 1000); n.parentNode.classList.toggle('low', left <= 5000); }
@@ -829,14 +843,14 @@ function offTick() {
 }
 function offAdvance() {
   const g = S.game;
-  if (g.i + 1 >= g.order.length) { g.status = 'end'; O.phase = 'end'; offSave(); render(); return; }
+  if (g.i + 1 >= qCount(g)) { g.status = 'end'; O.phase = 'end'; offSave(); render(); return; }
   g.i++;
   offQuestion();
 }
 function offStop() {
   const g = S.game;
   const keep = O.phase === 'reveal' ? g.i + 1 : g.i; /* een vraag die nog liep telt niet mee */
-  g.order = g.order.slice(0, keep);
+  if (gType(g) === 'ov') g.stmts = (g.stmts || []).slice(0, keep); else g.order = g.order.slice(0, keep);
   if (!keep) { g.status = 'lobby'; g.i = 0; O.phase = 'setup'; offSave(); render(); return; }
   g.i = keep - 1; g.status = 'end'; O.phase = 'end';
   offSave(); render();
@@ -844,6 +858,7 @@ function offStop() {
 function offAct(a, d) {
   const g = S.game;
   if (a === 'oback' || a === 'home') return offExit();
+  if (gType(g) === 'ov' && ovOffAct(a, d) !== false) return;
   if (O.phase === 'setup') {
     if (a === 'oadd') return offAdd();
     if (a === 'odel') { O.cfg.names.splice(Number(d.i), 1); offCfgSave(); return render(); }
@@ -860,7 +875,7 @@ function offAct(a, d) {
   if (a === 'ostop') return offStop();
   if (a === 'next' && O.phase === 'reveal') return offAdvance();
   if (a === 'again' && O.phase === 'end') {
-    S.game = { ...g, status: 'lobby', r: (g.r || 0) + 1, i: 0, order: [], updated: Date.now() };
+    S.game = { ...g, status: 'lobby', r: (g.r || 0) + 1, i: 0, order: [], ...(gType(g) === 'ov' ? { stmts: [] } : {}), updated: Date.now() };
     O.phase = 'setup'; offSave(); return render();
   }
 }
@@ -882,19 +897,30 @@ function offRestore() {
 function rOff() {
   const g = S.game;
   $('hcode').textContent = '';
+  theme(gType(g));
+  if (gType(g) === 'ov') {
+    if (O.phase === 'setup') rOvOffSetup(g);
+    else if (O.phase === 'reveal') rOvReveal(g);
+    else if (O.phase === 'end') rOvEnd(g);
+    else rOvOffQ(g);
+    return;
+  }
   if (O.phase === 'setup') rOffSetup(g);
   else if (O.phase === 'reveal') rReveal(g);
   else if (O.phase === 'end') rEnd(g);
   else rOffQ(g);
+}
+function offPlayersCard(names, min) {
+  return `<div class="card"><h3>Spelers (${names.length})</h3><ul class="plist">${names.map((nm, j) => `<li><button class="avbtn" data-a="avopen" data-i="${j}" aria-label="Avatar van ${esc(nm)} kiezen">${face(offId(nm), avParts(O.cfg.av[nm.toLowerCase()]))}</button>${esc(nm)}<button class="kick" data-a="odel" data-i="${j}" aria-label="${esc(nm)} verwijderen">×</button></li>`).join('')}</ul>
+<div class="addrow"><input class="in" id="oname" maxlength="16" autocomplete="off" placeholder="Naam" aria-label="Naam van een speler"><button class="btn alt" data-a="oadd">Toevoegen</button></div>
+<p class="small" style="margin:10px 0 0">Tik op een gezicht om de avatar te kiezen.${names.length < 3 ? (min > 2 ? ' Je hebt minstens 3 spelers nodig.' : ' Met 3 of meer spelers wordt het pas echt spannend.') : ''}</p></div>`;
 }
 function rOffSetup(g) {
   const names = O.cfg.names, P = pool(g), tot = P.cand.length;
   const n = g.count === 'all' ? tot : Math.min(g.count, tot);
   const old = $('oname') ? $('oname').value : '';
   let h = `<div class="card offhead"><h3>Offline spelen</h3><p>Geen internet nodig. Eén telefoon gaat rond: iedereen stemt om de beurt, stiekem, en geeft hem dan door.</p></div>`;
-  h += `<div class="card"><h3>Spelers (${names.length})</h3><ul class="plist">${names.map((nm, j) => `<li><button class="avbtn" data-a="avopen" data-i="${j}" aria-label="Avatar van ${esc(nm)} kiezen">${face(offId(nm), avParts(O.cfg.av[nm.toLowerCase()]))}</button>${esc(nm)}<button class="kick" data-a="odel" data-i="${j}" aria-label="${esc(nm)} verwijderen">×</button></li>`).join('')}</ul>
-<div class="addrow"><input class="in" id="oname" maxlength="16" autocomplete="off" placeholder="Naam" aria-label="Naam van een speler"><button class="btn alt" data-a="oadd">Toevoegen</button></div>
-<p class="small" style="margin:10px 0 0">Tik op een gezicht om de avatar te kiezen.${names.length < 3 ? ' Met 3 of meer spelers wordt het pas echt spannend.' : ''}</p></div>`;
+  h += offPlayersCard(names, 2);
   h += `<div class="card"><h3>Instellingen</h3>
 <div class="row"><span>Aantal vragen</span><div class="seg">${[15, 25, 40, 'all'].map(c => `<button data-a="count" data-v="${c}" aria-pressed="${g.count === c}">${c === 'all' ? 'Alles' : c}</button>`).join('')}</div></div>
 <div class="row"><span>${APP ? 'Strafmodus' : 'Drankspel'}</span><button class="switch" data-a="drink" aria-pressed="${!!g.drink}" aria-label="${APP ? 'Strafmodus' : 'Drankspel'} aan of uit"></button></div>
@@ -927,9 +953,482 @@ function rOffQ(g) {
   $('playBox').innerHTML = h; show('play');
 }
 
+/* ---------- spellen, aankopen en de startpagina ---------- */
+/* Wie van ons? is gratis. Extra spellen koop je één keer in de app; alleen de host heeft ze nodig, de rest doet gratis mee.
+   Op de website kun je een betaald spel niet zelf starten, wel meedoen met een code. */
+const GAMES = {
+  wvo: { name: 'Wie van ons?', sub: 'Stem stiekem op wie het best bij de vraag past', min: 2 },
+  ov: { name: 'Op Volgorde', sub: 'Zet je vrienden op volgorde, van meest naar minst', min: 3, product: 'io.github.puria1998.wievanons.opvolgorde', price: '€ 1,99', tag: 'geen genade' }
+};
+const gType = g => (g && g.type === 'ov' ? 'ov' : 'wvo');
+const qCount = g => (gType(g) === 'ov' ? (g.stmts || []).length : g.order.length);
+const ST = { pick: ls.get('wvo-pick') === 'ov' ? 'ov' : 'wvo', owned: new Set(), prices: {}, busy: false, sheet: null };
+const gameOf = product => Object.keys(GAMES).find(k => GAMES[k].product === product);
+const owns = t => t === 'wvo' || ST.owned.has(t);
+const canHost = t => t === 'wvo' || (APP && owns(t));
+const priceOf = t => ST.prices[t] || GAMES[t].price;
+function setOwned(products, add) {
+  if (!add) ST.owned = new Set();
+  (products || []).forEach(p => { const id = gameOf(p); if (id) ST.owned.add(id); });
+  ls.set('wvo-owned', JSON.stringify([...ST.owned]));
+}
+async function storeInit() {
+  try { const c = JSON.parse(ls.get('wvo-owned') || '[]'); if (Array.isArray(c)) c.forEach(id => { if (GAMES[id] && GAMES[id].product) ST.owned.add(id); }); } catch {}
+  rGames();
+  if (APP) addEventListener('wvo-store', () => { storeRefresh(); });
+  await storeRefresh(true);
+}
+async function storeRefresh(prices) {
+  const st = window.WVO_STORE;
+  if (!APP || !st) return;
+  if (prices) {
+    try {
+      const list = await st.products(Object.values(GAMES).filter(x => x.product).map(x => x.product));
+      (list || []).forEach(p => { const id = gameOf(p.id); if (id && p.price) ST.prices[id] = p.price; });
+    } catch {}
+  }
+  try { setOwned(await st.owned()); } catch {}
+  rGames(); rSheet();
+}
+async function buyGame(t) {
+  const st = window.WVO_STORE, g = GAMES[t];
+  if (!g || !g.product) return;
+  if (!APP || !st) { openSheet(t); return; }
+  if (ST.busy) return;
+  ST.busy = true; rSheet();
+  try {
+    if (await st.buy(g.product)) {
+      setOwned([g.product], true); ST.sheet = null;
+      toast(`${g.name} is van jou. Veel plezier!`);
+    }
+  } catch (e) {
+    const m = String((e && (e.message || e.errorMessage)) || e || '');
+    if (/pending/i.test(m)) toast('De aankoop wacht nog op goedkeuring. Zodra hij binnen is, staat het spel klaar.');
+    else if (!/cancel/i.test(m)) toast('Kopen lukte niet. Check je internet en probeer het nog eens.');
+  }
+  ST.busy = false; rSheet(); rGames();
+}
+async function restoreBuys() {
+  const st = window.WVO_STORE;
+  if (!APP || !st || ST.busy) return;
+  ST.busy = true; rSheet();
+  try {
+    setOwned(await st.restore());
+    toast(ST.owned.size ? 'Je aankopen zijn hersteld.' : 'Geen eerdere aankopen gevonden op dit Apple-account.');
+    if (ST.sheet && owns(ST.sheet)) ST.sheet = null;
+  } catch { toast('Herstellen lukte niet. Check je internet en probeer het nog eens.'); }
+  ST.busy = false; rSheet(); rGames();
+}
+function openSheet(t) { ST.sheet = t; rSheet(); }
+function rSheet() {
+  const el = $('sheet'); if (!el) return;
+  const t = ST.sheet, g = GAMES[t];
+  if (!g) { el.hidden = true; el.innerHTML = ''; return; }
+  const about = `<p>Je krijgt een stelling, bijvoorbeeld <i>Wie zou het eerst een tattoo laten zetten?</i>, en zet je vrienden in de volgorde die jij vindt. Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit. Aan het eind krijgt iedereen een titel.</p>
+<ul><li>Ruim 470 stellingen: leuk, pittig en pikant</li><li>Rondes van 10, 20 of 30, plus eigen stellingen</li><li>Vanaf 3 spelers, ook offline op één telefoon</li></ul>`;
+  let h = `<div class="card sbox" role="dialog" aria-modal="true" aria-label="${esc(g.name)}"><div class="shead">${gIcon(t, 64)}<div><h3>${esc(g.name)}</h3>${g.tag ? `<span class="stag">${esc(g.tag)}</span>` : ''}</div></div>${about}`;
+  if (APP) {
+    h += `<p class="small">Eenmalig ${esc(priceOf(t))}, geen abonnement. Alleen jij als host hebt het spel nodig: je vrienden doen gratis mee, in de app of via de gedeelde link.</p>
+<button class="btn" data-a="buy" data-g="${t}"${ST.busy ? ' disabled' : ''}>${ST.busy ? 'Even geduld…' : `Koop voor ${esc(priceOf(t))}`}</button>
+<button class="btn alt" data-a="restore"${ST.busy ? ' disabled' : ''}>Aankopen herstellen</button>`;
+  } else {
+    h += `<p class="small">Dit spel start je in de iPhone-app van Wie van ons?. Start een vriend het spel in de app? Dan kun je hier gewoon meedoen met zijn spelcode, gratis.</p>`;
+  }
+  h += `<button class="link" data-a="sheetclose">${APP ? 'Niet nu' : 'Oké'}</button></div>`;
+  el.innerHTML = h; el.hidden = false;
+  const b = el.querySelector('.btn:not(:disabled)'); if (b) b.focus();
+}
+function gIcon(t, size) {
+  if (t === 'ov') {
+    return `<svg class="gico" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="16" fill="#c6ff3d" stroke="#1d1020" stroke-width="3"/><g font-family="'Bagel Fat One','Arial Rounded MT Bold',sans-serif" font-size="15" fill="#1d1020"><text x="13" y="24">1</text><text x="13" y="38">2</text><text x="13" y="52">3</text></g><rect x="26" y="13" width="26" height="9" rx="4.5" fill="#ff3d8b" stroke="#1d1020" stroke-width="2.5"/><rect x="26" y="27" width="20" height="9" rx="4.5" fill="#fff" stroke="#1d1020" stroke-width="2.5"/><rect x="26" y="41" width="14" height="9" rx="4.5" fill="#fff" stroke="#1d1020" stroke-width="2.5"/></svg>`;
+  }
+  return `<svg class="gico" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="16" fill="#ffd23f" stroke="#1d1020" stroke-width="3"/><svg x="6" y="6" width="52" height="52" viewBox="0 0 64 64">${faceInner('icon', { nose: 2, eyes: 1, mouth: 3, hair: 1, col: '#74c0fc', cheeks: 1 })}</svg></svg>`;
+}
+function rGames() {
+  const el = $('games'); if (!el) return;
+  el.innerHTML = Object.keys(GAMES).map(id => {
+    const g = GAMES[id], price = !g.product ? 'Gratis' : owns(id) ? 'Gekocht' : APP ? priceOf(id) : 'In de app';
+    return `<button class="gtile" data-a="pick" data-g="${id}" aria-pressed="${ST.pick === id}">${gIcon(id, 52)}<span class="gtx"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small></span><span class="gprice${g.product && !owns(id) ? ' paid' : ''}">${esc(price)}</span></button>`;
+  }).join('');
+  const nb = document.querySelector('#home [data-a=new]');
+  if (nb) nb.textContent = ST.pick === 'wvo' ? 'Nieuw spel starten' : canHost(ST.pick) || !APP ? `${GAMES[ST.pick].name} starten` : `Ontgrendel voor ${priceOf(ST.pick)}`;
+  const rs = $('restoreBtn'); if (rs) rs.hidden = !(APP && window.WVO_STORE);
+}
+/* Kleur en naam bovenin passen zich aan het spel aan. */
+function theme(t) {
+  const d = document.documentElement, v = t === 'ov' ? 'ov' : '';
+  if ((d.dataset.game || '') === v) return;
+  if (v) d.dataset.game = v; else delete d.dataset.game;
+  const l = document.querySelector('.logo'); if (l) l.textContent = v ? GAMES[v].name : 'Wie van ons?';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = v === 'ov' ? '#c6ff3d' : '#ffd23f';
+}
+/* Een invoerveld houdt zijn tekst en focus als het scherm opnieuw getekend wordt. */
+function keepInput(id, draw) {
+  const old = $(id), val = old ? old.value : '', foc = old && document.activeElement === old, pos = old ? old.selectionStart : 0;
+  draw();
+  const n = $(id);
+  if (n && val) n.value = val;
+  if (n && foc) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} }
+}
+function lobbyCode(g) {
+  return `<div class="card codebox"><div class="lbl">Spelcode</div><div class="code">${esc(g.code)}</div><p>${APP ? 'Vrienden doen mee in de app of via de gedeelde link.' : 'Vrienden openen deze website en vullen de code in.'}</p><button class="btn" data-a="share">Uitnodiging delen</button></div>`;
+}
+function lobbyPlayers(g, ps, host, min) {
+  return `<div class="card"><h3>Spelers (${ps.length})</h3><ul class="plist">${ps.map(p => {
+    const tags = [p.id === g.host ? 'host' : '', p.id === S.pid ? 'jij' : ''].filter(Boolean).join(' · ');
+    return `<li>${p.id === S.pid ? `<button class="avbtn" data-a="avopen" aria-label="Kies je avatar">${pface(p.id)}</button>` : pface(p.id)}${esc(p.name)}${tags ? `<br><span class="tag">${tags}</span>` : ''}${host && p.id !== S.pid ? `<button class="kick" data-a="kick" data-id="${esc(p.id)}" aria-label="${esc(p.name)} verwijderen">×</button>` : ''}</li>`;
+  }).join('')}</ul>${ps.length < 3 ? `<p class="small">${min > 2 ? 'Je hebt minstens 3 spelers nodig.' : 'Met 3 of meer spelers wordt het pas echt spannend.'}</p>` : ''}<button class="btn alt" data-a="avopen" style="margin:14px 0 0">Kies je avatar</button></div>`;
+}
+
+/* ---------- Op Volgorde ---------- */
+/* Bij elke stelling zet iedereen de anderen op volgorde (wie het best past eerst). Een plek wordt een getal van 0 (bovenaan)
+   tot 1 (onderaan); het gemiddelde daarvan is de volgorde van de groep. */
+const OV_LAB = { l: 'Leuk', p: 'Pittig', k: 'Pikant', c: 'Eigen stelling' };
+const OV_HEAT = [['all', 'Alles'], ['l', 'Leuk'], ['p', 'Pittig'], ['k', 'Pikant']];
+const OV_POOL = (() => {
+  const out = [], stems = ['Wie zou het eerst ', 'Wie zou als laatste ', 'Wie zou het meest waarschijnlijk '];
+  if (typeof OV_A === 'undefined') return out;
+  for (const k of 'lpk') {
+    OV_A[k].split(';').forEach(a => stems.forEach(s => out.push({ k, key: a, t: s + a + '?' })));
+    OV_J[k].split(';').forEach(a => ['het meest ', 'het minst '].forEach(s => out.push({ k, key: 'j' + a, t: 'Wie van ons is ' + s + a + '?' })));
+    OV_F[k].split(';').forEach(t => out.push({ k, key: t, t }));
+  }
+  return out;
+})();
+const OV_SP = [
+  ['Favoriet van de Groep', p => -p.avg, 'Gemiddeld het hoogst gerankt. Blijkbaar zijn we allemaal zwak voor je.'],
+  ['Eeuwige Laatste', p => p.avg, 'Gemiddeld onderaan geëindigd. Het is niet persoonlijk. Het is wel de hele groep.'],
+  ['Gespleten Persoonlijkheid', p => p.sd, 'De groep weet niet of je geweldig of verschrikkelijk bent. Jij waarschijnlijk ook niet.'],
+  ['Groepsdenker', p => -p.dev, 'Denkt precies zoals de rest. Of durft gewoon niet anders te zijn.'],
+  ['Buitenbeentje', p => p.dev, 'Zat het vaakst ver van de rest. Dapper, of gewoon dwars.']
+];
+const OVL = { key: null, order: [] };
+const ovId = key => hashStr('ov:' + key).toString(36);
+const ovKey = g => g.r + '-' + g.i;
+function ovSeenList() { try { const a = JSON.parse(ls.get('wvo-ovseen') || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch { return []; } }
+function ovMarkSeen(st) {
+  if (!st || !st.key) return;
+  const id = ovId(st.key), a = ovSeenList();
+  if (a[a.length - 1] === id) return;
+  const i = a.indexOf(id); if (i >= 0) a.splice(i, 1);
+  a.push(id); ls.set('wvo-ovseen', JSON.stringify(a.slice(-500)));
+}
+function ovAges() {
+  const age = {};
+  const add = list => list.forEach((id, k) => { const v = list.length - 1 - k; if (!(id in age) || v < age[id]) age[id] = v; });
+  add(ovSeenList());
+  active().forEach(p => { if (typeof p.oq === 'string') add(p.oq.split('.').filter(Boolean)); });
+  return age;
+}
+function ovFresh(heat) {
+  const age = ovAges(), keys = new Set(OV_POOL.filter(p => heat === 'all' || p.k === heat).map(p => p.key));
+  return [...keys].filter(k => !(ovId(k) in age)).length;
+}
+/* Eerst eigen stellingen die nog niet geweest zijn, dan stellingen die niemand in de groep ooit had, dan de langst geleden geziene.
+   Per ronde komt elk onderwerp maar één keer voor. */
+function ovBuild(n, heat, cust) {
+  const age = ovAges(), out = shuffle(cust.slice()).slice(0, n).map(t => ({ t, k: 'c', key: '' }));
+  const byKey = new Map();
+  shuffle(OV_POOL.filter(p => heat === 'all' || p.k === heat)).forEach(p => { if (!byKey.has(p.key)) byKey.set(p.key, p); });
+  const keys = [...byKey.keys()];
+  const fresh = shuffle(keys.filter(k => !(ovId(k) in age)));
+  const old = keys.filter(k => ovId(k) in age).sort((a, b) => age[ovId(b)] - age[ovId(a)]);
+  for (const k of fresh.concat(old)) { if (out.length >= n) break; const p = byKey.get(k); out.push({ t: p.t, k: p.k, key: p.key }); }
+  return shuffle(out);
+}
+function ovCustList(g, ps) {
+  const used = new Set(g.usedc || []), out = [];
+  ps.forEach(p => (Array.isArray(p.cust) ? p.cust : []).forEach(t => {
+    if (typeof t !== 'string') return;
+    t = t.trim().slice(0, 120);
+    if (t && !used.has(hashStr(t.toLowerCase()).toString(36)) && !out.includes(t)) out.push(t);
+  }));
+  return out;
+}
+function ovStart() {
+  const g = S.game, ps = active();
+  if (ps.length < 3) { toast('Je hebt minstens 3 spelers nodig'); return; }
+  const stmts = ovBuild(g.n || 10, g.heat || 'all', ovCustList(g, ps));
+  if (!stmts.length) { toast('Geen stellingen gevonden'); return; }
+  const usedc = [...(g.usedc || []), ...stmts.filter(s => s.k === 'c').map(s => hashStr(s.t.toLowerCase()).toString(36))].slice(-300);
+  setGame({ status: 'q', i: 0, stmts, usedc, qAt: Date.now() });
+}
+function ovAdvance(from) {
+  const g = S.game; if (!g || g.status !== from) return;
+  const k = `${g.r}-${g.i}-${g.status}`; if (S.adv === k) return; S.adv = k;
+  setGame(g.i + 1 >= qCount(g) ? { status: 'end' } : { status: 'q', i: g.i + 1, qAt: Date.now() });
+}
+function ovSync(key) { if (OVL.key !== key) { OVL.key = key; OVL.order = []; } }
+function ovTap(id, key) { ovSync(key); const i = OVL.order.indexOf(id); if (i >= 0) OVL.order.splice(i, 1); else OVL.order.push(id); render(); }
+/* De volgorde wordt in het spelersbericht gezet, net als de stemmen bij Wie van ons?. Alleen deze ronde wordt bewaard. */
+function ovSave(pid, g, order) {
+  const key = ovKey(g), me = S.players[pid] || { name: S.name, gc: g.created, joined: Date.now(), left: false, votes: {} };
+  const rk = {}; Object.entries(me.rk || {}).forEach(([k, v]) => { if (k.startsWith(g.r + '-')) rk[k] = v; });
+  rk[key] = order.slice();
+  return { ...me, rk };
+}
+function ovSend() {
+  const g = S.game; if (!g || g.status !== 'q') return;
+  const key = ovKey(g), others = active().filter(p => p.id !== S.pid).map(p => p.id);
+  ovSync(key);
+  const order = OVL.order.filter(id => others.includes(id));
+  if (order.length < others.length) { toast('Zet eerst iedereen op volgorde'); return; }
+  setPlayer(S.pid, { ...ovSave(S.pid, g, order), left: false });
+}
+function ovAddCust(offline) {
+  const inp = $('ovcust'); if (!inp) return;
+  const t = inp.value.replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (t.length < 4) { toast('Schrijf eerst een stelling'); inp.focus(); return; }
+  if (offline) {
+    const c = O.cfg.cust || (O.cfg.cust = []);
+    if (c.length >= 30) { toast('Maximaal 30 eigen stellingen'); return; }
+    c.push(t); offCfgSave();
+  } else {
+    const me = S.players[S.pid];
+    if (!me || S.entering) { toast('Even geduld, je bent nog aan het verbinden.'); return; }
+    const c = Array.isArray(me.cust) ? me.cust.slice() : [];
+    if (c.length >= 10) { toast('Maximaal 10 eigen stellingen per speler'); return; }
+    c.push(t); setPlayer(S.pid, { ...me, cust: c });
+  }
+  inp.value = '';
+  toast('Toegevoegd. Hij komt in de volgende ronde voorbij.');
+  render();
+  const n = $('ovcust'); if (n) n.focus();
+}
+function ovDelCust(i, offline) {
+  if (offline) { (O.cfg.cust || []).splice(i, 1); offCfgSave(); render(); return; }
+  const me = S.players[S.pid]; if (!me || !Array.isArray(me.cust)) return;
+  const c = me.cust.slice(); c.splice(i, 1); setPlayer(S.pid, { ...me, cust: c });
+}
+function ovAct(a, d) {
+  const g = S.game, host = g.host === S.pid;
+  if (a === 'ovrk') { if (g.status === 'q') ovTap(d.id, ovKey(g)); return; }
+  if (a === 'ovreset') { OVL.order = []; return render(); }
+  if (a === 'ovsend') return ovSend();
+  if (a === 'ovadd') return ovAddCust(false);
+  if (a === 'ovdel') return ovDelCust(Number(d.i), false);
+  if (!host) return;
+  if (a === 'ovn') return setGame({ n: Number(d.v) || 10 });
+  if (a === 'ovh') return setGame({ heat: OV_HEAT.some(h => h[0] === d.v) ? d.v : 'all' });
+  if (a === 'start') return ovStart();
+  if (a === 'reveal') { if (g.status === 'q') setGame({ status: 'reveal' }); return; }
+  if (a === 'skip') return ovAdvance('q');
+  if (a === 'next') return ovAdvance('reveal');
+  if (a === 'again') return setGame({ status: 'lobby', r: (g.r || 0) + 1, i: 0, stmts: [] });
+}
+
+/* ---------- telling ---------- */
+function ovNorms(order) { const n = order.length; return order.map((id, i) => [id, n > 1 ? i / (n - 1) : 0.5]); }
+function ovRanks(g, idx) {
+  const key = g.r + '-' + idx;
+  return inGame().map(p => ({ voter: p.id, order: (p.rk || {})[key] })).filter(r => Array.isArray(r.order) && r.order.length && r.order.every(x => typeof x === 'string'));
+}
+function ovGroup(g, idx) {
+  const m = {}, o = {};
+  ovRanks(g, idx).forEach(r => ovNorms(r.order).forEach(([id, x]) => { (m[id] = m[id] || []).push(x); }));
+  for (const id in m) {
+    const a = m[id], avg = a.reduce((s, x) => s + x, 0) / a.length;
+    o[id] = { avg, n: a.length, sd: Math.sqrt(a.reduce((s, x) => s + (x - avg) ** 2, 0) / a.length) };
+  }
+  return o;
+}
+function ovTotals(g, ps) {
+  const T = {};
+  ps.forEach(p => { T[p.id] = { id: p.id, name: p.name, dev: 0, dn: 0, rs: 0, rq: 0, rn: 0 }; });
+  for (let i = 0; i < qCount(g); i++) {
+    const gr = ovGroup(g, i);
+    ovRanks(g, i).filter(r => T[r.voter]).forEach(r => ovNorms(r.order).forEach(([id, x]) => {
+      if (gr[id]) { T[r.voter].dev += Math.abs(x - gr[id].avg); T[r.voter].dn++; }
+      if (T[id]) { T[id].rs += x; T[id].rq += x * x; T[id].rn++; }
+    }));
+  }
+  return Object.values(T).map(t => {
+    const avg = t.rn ? t.rs / t.rn : 0.5;
+    return { ...t, avg, dev: t.dn ? t.dev / t.dn : 0, sd: t.rn ? Math.sqrt(Math.max(0, t.rq / t.rn - avg * avg)) : 0 };
+  });
+}
+
+/* ---------- schermen ---------- */
+function ovTop(g) {
+  const st = (g.stmts || [])[g.i] || { t: '?', k: 'l' }, n = qCount(g);
+  return `<div class="top"><span>Stelling ${g.i + 1} van ${n}</span><span class="cat">${esc(OV_LAB[st.k] || 'Leuk')}</span></div>
+<div class="prog"><i style="width:${(g.i / Math.max(1, n)) * 100}%"></i></div>`;
+}
+function ovSettings(g, n, fresh, start) {
+  return `<div class="card"><h3>Instellingen</h3>
+<div class="row"><span>Aantal stellingen</span><div class="seg">${[10, 20, 30].map(c => `<button data-a="ovn" data-v="${c}" aria-pressed="${(g.n || 10) === c}">${c}</button>`).join('')}</div></div>
+<div class="row" style="margin-bottom:8px"><span>Sfeer</span></div>
+<div class="chips">${OV_HEAT.map(([v, l]) => `<button class="chip${v === 'k' ? ' spicy' : ''}" data-a="ovh" data-v="${v}" aria-pressed="${(g.heat || 'all') === v}">${l}</button>`).join('')}</div>
+<p class="small" style="margin:12px 0 0">${g.n || 10} stellingen per ronde${n ? `, waarvan ${Math.min(n, g.n || 10)} eigen` : ''}. Nog ${fresh} onderwerpen zijn nieuw voor deze groep.</p></div>${start}`;
+}
+/* items: eigen stellingen die nog niet geweest zijn, met hun plek in de lijst (om te kunnen wissen). */
+const ovOpen = (list, g) => { const used = new Set(g.usedc || []); return list.map((t, i) => ({ t, i })).filter(x => typeof x.t === 'string' && !used.has(hashStr(x.t.trim().toLowerCase()).toString(36))); };
+function ovCustCard(mine, others, offline) {
+  return `<div class="card"><h3>Eigen stellingen</h3><p class="small" style="margin:0 0 10px">${offline ? 'Bedenk er samen een paar. Ze komen in de volgende ronde voorbij.' : 'Bedenk er zelf een paar. De rest ziet ze pas als ze voorbijkomen.'}${others ? ` De rest heeft er al ${others} bedacht.` : ''}</p>
+${mine.length ? `<ul class="clist">${mine.map(x => `<li><span>${esc(x.t)}</span><button class="kick" data-a="ovdel" data-i="${x.i}" aria-label="Stelling verwijderen">×</button></li>`).join('')}</ul>` : ''}
+<div class="addrow" style="margin-top:${mine.length ? 12 : 0}px"><input class="in" id="ovcust" maxlength="120" autocomplete="off" placeholder="Bijv. Wie zou het eerst…?" aria-label="Eigen stelling"><button class="btn alt" data-a="ovadd">Toevoegen</button></div></div>`;
+}
+function rOvLobby(g) {
+  const ps = active(), host = g.host === S.pid, me = S.players[S.pid] || {};
+  const cust = ovCustList(g, ps), mine = ovOpen(Array.isArray(me.cust) ? me.cust : [], g);
+  let h = lobbyCode(g) + lobbyPlayers(g, ps, host, 3);
+  h += ovCustCard(mine, Math.max(0, cust.length - mine.length), false);
+  if (host) {
+    h += ovSettings(g, cust.length, ovFresh(g.heat || 'all'), `<button class="btn" data-a="start"${ps.length < 3 ? ' disabled' : ''}>${ps.length < 3 ? 'Wachten op spelers…' : 'Start het spel'}</button>`);
+  } else {
+    h += `<div class="card wait"><p>Wachten tot ${esc(g.hostName || 'de host')} het spel start…</p><p class="small" style="margin-top:6px">${g.n || 10} stellingen · sfeer: ${esc((OV_HEAT.find(x => x[0] === (g.heat || 'all')) || OV_HEAT[0])[1].toLowerCase())}</p></div>`;
+  }
+  h += `<button class="link" data-a="leave">Spel verlaten</button>`;
+  keepInput('ovcust', () => { $('lobbyBox').innerHTML = h; show('lobby'); });
+}
+function ovRankBox(g, who, others, key, send) {
+  ovSync(key);
+  const done = OVL.order.filter(id => others.some(p => p.id === id)).length;
+  return `<p class="hint">Tik je vrienden aan in volgorde. De eerste past het best.</p>
+<div class="ranks">${others.map(p => {
+    const i = OVL.order.indexOf(p.id);
+    return `<button class="rk" data-a="ovrk" data-id="${esc(p.id)}" aria-pressed="${i >= 0}"><span class="num">${i >= 0 ? i + 1 : ''}</span>${pface(p.id)}<span class="nm">${esc(p.name)}</span></button>`;
+  }).join('')}</div>
+<div class="hostbar"><button class="btn" data-a="${send}"${done < others.length ? ' disabled' : ''}>${done < others.length ? `Nog ${others.length - done} te gaan` : send === 'ovsend' ? 'Insturen' : 'Insturen en doorgeven'}</button><button class="btn alt" data-a="ovreset"${OVL.order.length ? '' : ' disabled'}>Opnieuw</button></div>`;
+}
+function rOvQ(g) {
+  const st = (g.stmts || [])[g.i] || { t: '?', k: 'l' }, ps = active(), key = ovKey(g);
+  const others = ps.filter(p => p.id !== S.pid), mine = (((S.players[S.pid] || {}).rk) || {})[key];
+  const done = ps.filter(p => Array.isArray((p.rk || {})[key]));
+  ovMarkSeen(st);
+  let h = ovTop(g) + `<div class="card qcard"><h2>${esc(st.t)}</h2></div>`;
+  if (!S.players[S.pid]) h += `<p class="note">Je doet mee vanaf de volgende stelling.</p>`;
+  else if (!mine) h += ovRankBox(g, S.pid, others, key, 'ovsend');
+  else h += `<div class="card mine"><b>Ingestuurd!</b><ol>${mine.map(id => `<li>${pface(id)}<span>${esc(nameOf(id))}</span></li>`).join('')}</ol></div>`;
+  h += `<div class="voted"><span>Klaar: ${done.length} van ${ps.length}</span>${ps.map(p => pface(p.id, null, done.includes(p) ? 'on' : '')).join('')}</div>`;
+  if (g.host === S.pid) h += `<div class="hostbar"><button class="btn" data-a="reveal"${done.length < 2 ? ' disabled' : ''}>${done.length < ps.length ? 'Uitslag nu tonen' : 'Uitslag tonen'}</button><button class="btn alt" data-a="skip">Overslaan</button></div>`;
+  else h += `<p class="note">De uitslag komt zodra iedereen klaar is.</p>`;
+  $('playBox').innerHTML = h; show('play');
+  const qk = qKey(g);
+  if (ps.length && done.length >= ps.length && S.arKey !== qk) {
+    S.arKey = qk;
+    const host = g.host === S.pid;
+    setTimeout(() => {
+      const n = S.game;
+      if (!n || n.status !== 'q' || qKey(n) !== qk) return;
+      if (!host && !awake()) { S.arKey = null; schedule(); return; }
+      setGame({ status: 'reveal' });
+    }, host ? 900 : 6000);
+  }
+}
+function rOvReveal(g) {
+  const st = (g.stmts || [])[g.i] || { t: '?', k: 'l' }, gr = ovGroup(g, g.i), key = ovKey(g);
+  const rows = Object.entries(gr).filter(([id]) => S.players[id]).sort((a, b) => a[1].avg - b[1].avg);
+  let h = `<div class="top"><span>Stelling ${g.i + 1} van ${qCount(g)}</span><span class="cat">${esc(OV_LAB[st.k] || 'Leuk')}</span></div><p class="qsmall">${esc(st.t)}</p>`;
+  if (!rows.length) h += `<div class="card win"><h2>Niemand stuurde iets in</h2><p>Door naar de volgende.</p></div>`;
+  else {
+    const best = rows.filter(r => Math.abs(r[1].avg - rows[0][1].avg) < 1e-9).map(r => r[0]);
+    const unan = rows[0][1].n > 1 && rows[0][1].avg === 0;
+    h += `<div class="card win" data-k="${esc(key)}"><div class="faces">${best.map(id => pface(id)).join('')}</div><h2>${esc(names(best))}</h2><p>${unan ? 'Iedereen zette deze bovenaan. Unaniem.' : best.length > 1 ? 'Samen bovenaan volgens de groep.' : 'Staat bovenaan volgens de groep.'}</p></div>`;
+    h += `<div class="card"><h3>De groep zegt</h3><div class="bars">${rows.map(([id, v], i) => `<div class="orow"><b>${i + 1}</b>${pface(id)}<span>${esc(nameOf(id))}</span><span class="tr"><i style="width:${Math.round((1 - v.avg) * 92 + 8)}%"></i></span></div>`).join('')}</div>`;
+    const cont = rows.filter(r => r[1].n > 1).sort((a, b) => b[1].sd - a[1].sd)[0];
+    if (cont && cont[1].sd > 0.2) h += `<p class="small" style="margin:12px 0 0">Meest omstreden: <b>${esc(nameOf(cont[0]))}</b>. Daar liepen de meningen het verst uiteen.</p>`;
+    h += `</div>`;
+  }
+  const my = (((S.players[S.pid] || {}).rk) || {})[key];
+  if (!O.on && Array.isArray(my) && rows.length) {
+    const dif = ovNorms(my).filter(([id]) => gr[id]).map(([id, x]) => Math.abs(x - gr[id].avg));
+    if (dif.length) h += `<p class="you">Jij zat voor ${Math.max(0, Math.round(100 - 200 * dif.reduce((s, x) => s + x, 0) / dif.length))}% op één lijn met de groep.</p>`;
+  }
+  if (g.host === S.pid) h += `<button class="btn" data-a="next">${g.i + 1 >= qCount(g) ? 'Naar de uitslag' : 'Volgende stelling'}</button>`;
+  else h += `<p class="note" style="margin-bottom:12px">Wachten tot ${esc(g.hostName || 'de host')} doorgaat…</p>`;
+  if (O.on) h += `<button class="link" data-a="ostop">Stoppen</button>`;
+  const box = $('revealBox');
+  const keep = box.querySelector('.win') && box.querySelector('.win').dataset.k === key;
+  box.innerHTML = h;
+  if (keep) { const w = box.querySelector('.win'); if (w) w.style.animation = 'none'; }
+  show('reveal');
+}
+function rOvEnd(g) {
+  const ps = inGame().filter(p => !p.left || Object.keys(p.rk || {}).length).sort((a, b) => (a.joined || 0) - (b.joined || 0) || (a.id < b.id ? -1 : 1));
+  const T = ovTotals(g, ps), got = {};
+  OV_SP.forEach(([t, k, d]) => { const c = T.filter(p => !got[p.id]).sort((a, b) => k(b) - k(a))[0]; if (c) got[c.id] = { t, d }; });
+  let h = `<h2 class="title">De uitslag</h2><p class="hint">Geen genade. Dit vindt de groep van jullie.</p><div class="card">${ps.map(p => {
+    const t = got[p.id] || { t: 'Meeloper', d: 'Aanwezig. Meer valt er niet over te zeggen.' };
+    return `<div class="award">${pface(p.id)}<div><b>${esc(p.name)}</b><span class="ttl">${esc(t.t)}</span><small>${esc(t.d)}</small></div></div>`;
+  }).join('')}</div>`;
+  h += `<div class="card"><h3>Eindstand</h3><p class="small" style="margin:-6px 0 12px">Gemiddeld het hoogst gerankt</p>${T.slice().sort((a, b) => a.avg - b.avg).map((p, i) => `<div class="srow"><b>${i + 1}</b>${pface(p.id)}<span>${esc(p.name)}</span></div>`).join('')}</div>`;
+  if (g.host === S.pid) h += `<button class="btn" data-a="again">Nog een ronde</button>`;
+  else h += `<p class="note" style="margin-bottom:12px">${esc(g.hostName || 'De host')} kan een nieuwe ronde starten.</p>`;
+  h += `<button class="btn alt" data-a="home">Terug naar start</button>`;
+  $('endBox').innerHTML = h; show('end');
+}
+function rOv(g) {
+  if (g.status === 'lobby') rOvLobby(g);
+  else if (g.status === 'q') rOvQ(g);
+  else if (g.status === 'reveal') rOvReveal(g);
+  else rOvEnd(g);
+}
+
+/* ---------- Op Volgorde offline: één telefoon gaat rond ---------- */
+function rOvOffSetup(g) {
+  const names = O.cfg.names, cust = O.cfg.cust || [];
+  let h = `<div class="card offhead"><h3>Op Volgorde, offline</h3><p>Geen internet nodig. Eén telefoon gaat rond: iedereen zet de anderen stiekem op volgorde en geeft hem dan door.</p></div>`;
+  h += offPlayersCard(names, 3);
+  const open = ovOpen(cust, g);
+  h += ovCustCard(open, 0, true);
+  h += ovSettings(g, open.length, ovFresh(g.heat || 'all'), `<button class="btn" data-a="start"${names.length < 3 ? ' disabled' : ''}>${names.length < 3 ? 'Voeg minstens 3 spelers toe' : 'Start het spel'}</button>
+<button class="link" data-a="oback">Terug</button>`);
+  keepInput('oname', () => keepInput('ovcust', () => { $('lobbyBox').innerHTML = h; show('lobby'); }));
+}
+function rOvOffQ(g) {
+  const st = (g.stmts || [])[g.i] || { t: '?', k: 'l' }, ps = active();
+  const who = O.turn[O.k], p = S.players[who] || { name: '?' };
+  ovMarkSeen(st);
+  let h = ovTop(g) + `<div class="card qcard"><h2>${esc(st.t)}</h2></div>`;
+  if (O.phase === 'pass') {
+    h += `<div class="card pass">${pface(who)}<p>Geef de telefoon aan</p><h2>${esc(p.name)}</h2><p class="small">${O.k ? 'Niet meekijken bij de anderen!' : `${esc(p.name)} begint. Niet meekijken!`}</p><button class="btn" data-a="oshow">Ik ben ${esc(p.name)}</button></div>
+<div class="voted"><span>Klaar: ${O.k} van ${O.turn.length}</span>${O.turn.map((id, j) => pface(id, null, j < O.k ? 'on' : '')).join('')}</div>
+<div class="hostbar"><button class="btn alt" data-a="skip">Stelling overslaan</button><button class="btn alt" data-a="ostop">Stoppen</button></div>`;
+  } else {
+    h += `<p class="hint" style="margin-bottom:4px"><b>${esc(p.name)}</b> is aan de beurt.</p>` + ovRankBox(g, who, ps.filter(x => x.id !== who), `${ovKey(g)}-${O.k}`, 'ovoff');
+  }
+  $('playBox').innerHTML = h; show('play');
+}
+function ovOffAct(a, d) {
+  const g = S.game;
+  if (O.phase === 'setup') {
+    if (a === 'ovadd') return ovAddCust(true);
+    if (a === 'ovdel') return ovDelCust(Number(d.i), true);
+    if (a === 'ovn') { g.n = Number(d.v) || 10; O.cfg.ovn = g.n; offCfgSave(); return render(); }
+    if (a === 'ovh') { g.heat = OV_HEAT.some(h => h[0] === d.v) ? d.v : 'all'; O.cfg.heat = g.heat; offCfgSave(); return render(); }
+    return false;
+  }
+  if (O.phase === 'vote') {
+    const key = `${ovKey(g)}-${O.k}`;
+    if (a === 'ovrk') return ovTap(d.id, key);
+    if (a === 'ovreset') { OVL.order = []; return render(); }
+    if (a === 'ovoff') {
+      const who = O.turn[O.k], others = active().filter(p => p.id !== who).map(p => p.id);
+      ovSync(key);
+      const order = OVL.order.filter(id => others.includes(id));
+      if (order.length < others.length) return;
+      S.players[who] = ovSave(who, g, order);
+      return offNext();
+    }
+  }
+  return false;
+}
+function ovOffStart() {
+  const g = S.game;
+  if (O.cfg.names.length < 3) { toast('Voeg minstens 3 spelers toe'); return; }
+  S.players = {};
+  O.cfg.names.forEach((n, j) => { S.players[offId(n)] = { name: n, gc: g.created, joined: j + 1, left: false, votes: {}, rk: {}, av: O.cfg.av[n.toLowerCase()] || null }; });
+  const used = new Set(g.usedc || []), cust = (O.cfg.cust || []).filter(t => !used.has(hashStr(t.trim().toLowerCase()).toString(36)));
+  const stmts = ovBuild(g.n || 10, g.heat || 'all', [...new Set(cust)]);
+  const usedc = [...used, ...stmts.filter(s => s.k === 'c').map(s => hashStr(s.t.toLowerCase()).toString(36))].slice(-300);
+  S.game = { ...g, status: 'q', i: 0, stmts, usedc, timeUp: false, updated: Date.now() };
+  offQuestion();
+}
+
 /* ---------- vaste teksten op de startpagina ---------- */
 function staticTexts() {
-  const ol = document.querySelector('#home details ol'), sm = document.querySelector('#home details p.small');
+  const ol = $('howWvo'), ov = $('howOv'), sm = document.querySelector('#home details p.small');
   const link = `<a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacybeleid</a>`;
   if (APP) {
     if (ol) ol.innerHTML = `<li>Eén iemand start een nieuw spel en kiest de instellingen.</li>
@@ -939,7 +1438,12 @@ function staticTexts() {
 <li>Niet op tijd gestemd terwijl de strafmodus aanstaat? Dan gaat het alarm af en krijg je een strafopdracht.</li>
 <li>Aan het eind is er geen winnaar: iedereen krijgt een titel die past bij hoe het spel liep.</li>
 <li>Geen internet, bijvoorbeeld in het vliegtuig? Kies Offline spelen en laat één telefoon rondgaan.</li>`;
-    if (sm) sm.innerHTML = `Niemand heeft een account nodig. Online spelen loopt via een gratis openbare server; alleen namen, avatars en stemmen gaan daarheen, en die worden na twee dagen gewist. ${link}`;
+    if (ov) ov.innerHTML = `<li>Op Volgorde koop je één keer. Alleen de host heeft het nodig: de rest doet gratis mee met de spelcode, in de app of via de gedeelde link.</li>
+<li>Bij elke stelling zet je je vrienden op volgorde: wie het best past eerst.</li>
+<li>Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit.</li>
+<li>Bedenk ook eigen stellingen. Aan het eind krijgt iedereen een titel.</li>
+<li>Ook Op Volgorde kun je offline spelen op één telefoon.</li>`;
+    if (sm) sm.innerHTML = `Niemand heeft een account nodig. Online spelen loopt via een gratis openbare server; alleen namen, avatars, stemmen en eigen stellingen gaan daarheen, en die worden na twee dagen gewist. Aankopen lopen via Apple. ${link}`;
     const big = document.querySelector('#atten .atten-big'); if (big) big.textContent = 'TE LAAT!';
     const gl = document.querySelector('#atten .glass'); if (gl) gl.remove();
     const b = document.querySelector('#atten [data-a=attendone]'); if (b) b.textContent = 'Opdracht gedaan';
@@ -959,6 +1463,7 @@ document.addEventListener('click', e => {
 $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') joinGame($('codeIn').value); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target && e.target.id === 'oname') { e.preventDefault(); act('oadd', {}); }
+  if (e.key === 'Enter' && e.target && e.target.id === 'ovcust') { e.preventDefault(); act('ovadd', {}); }
   if (e.key === 'Escape' && AV.open) act('avclose', {});
 });
 $('name').addEventListener('input', () => { S.name = $('name').value.trim(); ls.set('wvo-name', S.name); });
@@ -975,6 +1480,7 @@ ls.set('wvo-pid', S.pid);
 $('name').value = ls.get('wvo-name') || '';
 try { S.av = avOk(JSON.parse(ls.get('wvo-av') || 'null')); } catch { S.av = null; }
 staticTexts();
+storeInit();
 setInterval(tick, 250);
 const offResumed = !hashCode() && offRestore();
 connect(offResumed ? null : ls.get('wvo-code'));
