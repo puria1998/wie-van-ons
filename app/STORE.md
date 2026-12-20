@@ -7,12 +7,12 @@ Kopieer deze teksten naar App Store Connect. Tussen haakjes staat het maximum aa
 | Veld | Invullen |
 |---|---|
 | Naam (30) | Wie van ons? |
-| Subtitel (30) | Het partyspel over elkaar |
+| Subtitel (30) | Partyspellen over elkaar |
 | Primaire taal | Nederlands |
 | Bundel-ID | io.github.puria1998.wievanons |
 | SKU | wievanons |
 | Categorie | Games → Casual en Trivia. Tweede categorie: Entertainment |
-| Prijs | Gratis |
+| Prijs | Gratis, met één in-app-aankoop: het extra spel Op Volgorde (€ 1,99) |
 | Landen | Nederland en België (de app is alleen in het Nederlands) |
 | Privacybeleid-URL | https://puria1998.github.io/wie-van-ons/privacy.html |
 | Support-URL | https://puria1998.github.io/wie-van-ons/support.html |
@@ -21,11 +21,11 @@ Kopieer deze teksten naar App Store Connect. Tussen haakjes staat het maximum aa
 
 ## Promotietekst (170)
 
-Stem stiekem op wie het best bij de vraag past. 535 vragen, je eigen avatar en aan het eind een titel voor iedereen. Werkt ook zonder internet.
+Stem stiekem op wie het best bij de vraag past, of zet je vrienden op volgorde in het extra spel Op Volgorde. Eigen avatar, titels voor iedereen en ook offline.
 
 ## Trefwoorden (100)
 
-partyspel,groepsspel,vrienden,wie is het meest,stemmen,feestspel,vragenspel,offline,avatar,spelletje
+partyspel,groepsspel,vrienden,wie is het meest,stemmen,feestspel,vragenspel,op volgorde,offline
 
 ## Beschrijving (4000)
 
@@ -48,6 +48,13 @@ WAT ER IN ZIT
 • Offline spelen op één telefoon, handig in het vliegtuig of op vakantie: iedereen stemt om de beurt en geeft de telefoon door
 • Vrienden zonder de app doen mee via de gedeelde link in hun browser
 
+EXTRA SPEL: OP VOLGORDE (in-app-aankoop, eenmalig € 1,99)
+Je krijgt een stelling, zoals "Wie zou het eerst een tattoo laten zetten?", en zet je vrienden in de volgorde die jij vindt. Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit. Aan het eind krijgt iedereen een titel, van Favoriet van de Groep tot Eeuwige Laatste.
+• Ruim 470 stellingen: leuk, pittig en pikant
+• Rondes van 10, 20 of 30 stellingen, plus eigen stellingen van de groep
+• Alleen de host koopt het spel: vrienden doen gratis mee, in de app of via de link
+• Ook offline te spelen op één telefoon
+
 Speel het op een verjaardag, op vakantie, in de trein of gewoon op de bank. Gegarandeerd gezellig, soms een beetje pijnlijk.
 
 Geen advertenties. Geen account. Geen tracking.
@@ -67,9 +74,11 @@ Online play: enter a name, tap "Nieuw spel starten" and share the 4-letter code.
 
 Single-device test: tap "Offline spelen op één telefoon", add two or more names, tap "Start het spel" and pass the device around.
 
+In-app purchase "Op Volgorde" (non-consumable): on the start screen, tap the "Op Volgorde" tile, then "Ontgrendel voor € 1,99" and buy it with a sandbox account. Only the host needs it; other players join free (in the app or the website). The game needs 3 players: to test alone after buying, keep "Op Volgorde" selected, tap "Offline spelen op één telefoon", add three names and start. "Aankopen herstellen" (on the start screen and in the purchase screen) restores the purchase.
+
 The optional "Strafmodus" (penalty mode) gives penalty points and harmless tasks, for example 10 squats or an animal sound. There is no alcohol use in the app. The 18+ question category ("Ondeugend 18+") is switched off by default and can be switched on by the host.
 
-Multiplayer sync uses a public MQTT broker (broker.hivemq.com). Only a nickname, an avatar choice and votes are sent, and they expire after two days.
+Multiplayer sync uses a public MQTT broker (broker.hivemq.com). Only a nickname, an avatar choice, votes or rankings and self-written statements are sent, and they expire after two days. Self-written statements are only shown to players in the same game, and the host can skip any statement.
 ```
 
 ## Leeftijdsclassificatie
@@ -81,14 +90,35 @@ Beantwoord de vragenlijst eerlijk. Dit is een redelijke invulling:
 - Grof taalgebruik of ruwe humor: zelden of mild
 - Verwijzingen naar alcohol, tabak of drugs: zelden of mild (een paar vragen in Feest & uitgaan)
 - Geweld, gokken, wedstrijden met geld, medische onderwerpen, chat, locatie delen en webtoegang: nee
+- Inhoud van gebruikers: ja, beperkt. Bij Op Volgorde kunnen spelers eigen stellingen toevoegen; die zien alleen de spelers in hetzelfde spel
 - Kies daarna bij "Hogere leeftijdsclassificatie" 18+
 
 ## App-privacy (privacylabel)
 
 - Verzamelt de app gegevens? Ja.
 - Contactgegevens → Naam (de bijnaam): voor app-functionaliteit, niet gekoppeld aan de gebruiker, niet voor tracking.
-- Gebruikersinhoud → Gameplay-inhoud (stemmen en avatar): voor app-functionaliteit, niet gekoppeld aan de gebruiker, niet voor tracking.
+- Gebruikersinhoud → Gameplay-inhoud (stemmen, volgordes en avatar): voor app-functionaliteit, niet gekoppeld aan de gebruiker, niet voor tracking.
+- Gebruikersinhoud → Overige gebruikersinhoud (eigen stellingen bij Op Volgorde): voor app-functionaliteit, niet gekoppeld aan de gebruiker, niet voor tracking.
+- Aankopen: niet aanvinken. Apple handelt de betaling af en de app stuurt daar zelf niets over naar een server.
 - Verder niets: geen identificatiecodes voor advertenties, geen locatie, geen analysegegevens.
+
+## In-app-aankoop Op Volgorde
+
+De workflow maakt deze aankoop zelf aan in App Store Connect bij een run met "Uploaden" (zie README.md). Ter controle, of als je hem met de hand aanmaakt:
+
+| Veld | Invullen |
+|---|---|
+| Type | Niet-verbruikbaar |
+| Referentienaam | Op Volgorde |
+| Product-ID | io.github.puria1998.wievanons.opvolgorde (precies zo, de app zoekt hierop) |
+| Prijs | € 1,99 (Nederland als basisland) |
+| Beschikbaarheid | Alle landen |
+| Weergavenaam (NL) | Op Volgorde |
+| Beschrijving (NL) | Extra spel: zet je vrienden op volgorde. |
+| Review-screenshot | Maakt en uploadt de workflow zelf (het koopscherm, via `review-shot.mjs`). Met de hand: gebruik iap-review.png |
+| Notitie voor review | Staat in de Notes hierboven |
+
+Belangrijk: de eerste aankoop stuur je samen met een app-versie in. Kies op de versiepagina bij "In-app-aankopen en abonnementen" de aankoop Op Volgorde voordat je op "Ter beoordeling indienen" klikt.
 
 ## Exportregels voor versleuteling
 
@@ -96,4 +126,4 @@ Al geregeld in de app (ITSAppUsesNonExemptEncryption = NO). App Store Connect st
 
 ## Screenshots
 
-Zes screenshots van 1320 × 2868 (iPhone 6,9 inch). Upload ze bij "iPhone 6,9-inch-scherm". Kleinere iPhones gebruiken dezelfde screenshots automatisch. Een iPad-versie is er niet: de app is alleen voor iPhone.
+Acht screenshots van 1320 × 2868 (iPhone 6,9 inch), in deze volgorde: 1-vraag t/m 6-offline (Wie van ons?) en 7-volgorde en 8-groep (Op Volgorde, met de vermelding dat het los te koop is, zoals Apple vraagt). Upload ze bij "iPhone 6,9-inch-scherm". Kleinere iPhones gebruiken dezelfde screenshots automatisch. Een iPad-versie is er niet: de app is alleen voor iPhone.
