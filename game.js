@@ -45,6 +45,14 @@ function face(seed, o, cls = '') {
   return `<svg class="face ${cls}" viewBox="0 0 64 64" aria-hidden="true">${faceInner(seed, o || {})}</svg>`;
 }
 {
+/* In de App Store-app (window.WVO_APP) is het drankspel een strafmodus en staat 18+ standaard uit. De website blijft zoals hij is. */
+const APP = !!window.WVO_APP;
+const WEB_URL = 'https://puria1998.github.io/wie-van-ons/';
+const PRIVACY_URL = WEB_URL + 'privacy.html';
+if (APP) { const f = QCATS.find(c => c.id === 'feest'); if (f) f.label = 'Feest & uitgaan'; }
+const DEFAULT_CATS = () => QCATS.map(c => c.id).filter(id => !(APP && id === 'ondeugend'));
+const TASKS = ['Doe 10 squats terwijl de groep aftelt.', 'Zing het refrein van het laatste nummer dat je hebt gehoord.', 'Praat tot de volgende vraag met een Vlaams accent.', 'Geef de persoon links van je een gemeend compliment.', 'Doe je beste dierengeluid. De groep kiest het dier.', 'Houd 20 seconden een plank vol.', 'Vertel een mop. Lacht niemand? Dan nog een.', 'Praat de volgende ronde alleen in vragen.', 'Loop een catwalk door de kamer.', 'Doe iemand uit de groep na. De rest raadt wie.', 'Spreek de volgende ronde alleen Engels.', 'Noem binnen 10 seconden vijf soorten kaas.', 'Dans 10 seconden zonder muziek.', 'Houd een speech van 20 seconden over waarom jij onschuldig bent.', 'De groep kiest een bijnaam voor je, voor de rest van het spel.', 'Ruil van plek met iemand naar keuze.', 'Doe 10 seconden een robot na.', 'Beschrijf je ochtendroutine als een natuurdocumentaire.', 'Noem binnen 10 seconden vijf dingen die geel zijn.', 'Doe een reclame van 15 seconden voor je eigen schoen.'];
+const pts = n => `${n} ${n === 1 ? 'strafpunt' : 'strafpunten'}`;
 const Q = [];
 QCATS.forEach(c => c.q.forEach(t => Q.push({ c: c.id, t })));
 /* Vaste naam per vraag (uit de tekst), zodat elke telefoon onthoudt welke vragen hij al gehad heeft. */
@@ -266,7 +274,7 @@ async function createGame() {
     code = genCode();
   }
   const now = Date.now();
-  const g = { code, host: S.pid, hostName: S.name, status: 'lobby', r: 0, i: 0, order: [], used: [], count: 25, cats: QCATS.map(c => c.id), drink: true, created: now, updated: now };
+  const g = { code, host: S.pid, hostName: S.name, status: 'lobby', r: 0, i: 0, order: [], used: [], count: 25, cats: DEFAULT_CATS(), drink: true, created: now, updated: now };
   pub(code + '/g', g);
   await enter(code, g, true);
   setStatus(''); homeButtons(true);
@@ -331,7 +339,7 @@ function setPlayer(id, doc) {
   S.players[id] = doc; pub(`${S.code}/p/${id}`, doc); schedule();
 }
 async function share() {
-  const url = location.origin + location.pathname + '#' + S.code;
+  const url = (APP ? WEB_URL : location.origin + location.pathname) + '#' + S.code;
   const text = `Doe mee met Wie van ons? Spelcode: ${S.code}`;
   try { if (navigator.share) { await navigator.share({ title: 'Wie van ons?', text, url }); return; } }
   catch (e) { if (e && e.name === 'AbortError') return; }
@@ -385,7 +393,7 @@ function showAtten(on, key, pid, name) {
     const id = pid || S.pid, nm = name || S.name || nameOf(id);
     $('attenFace').innerHTML = pface(id, { eyes: 1, mouth: 3 });
     $('attenName').textContent = `Hé ${nm}!`;
-    $('attenLine').textContent = pickLine(ATTEN, (key || '') + id);
+    $('attenLine').textContent = pickLine(APP ? TASKS : ATTEN, (key || '') + id);
   }
   el.hidden = !on;
   if (on) { siren(); const b = el.querySelector('button'); if (b) b.focus(); }
@@ -566,7 +574,7 @@ function render() {
 function rLobby(g) {
   const ps = active(), host = g.host === S.pid, P = pool(g), tot = P.cand.length;
   const n = g.count === 'all' ? tot : Math.min(g.count, tot);
-  let h = `<div class="card codebox"><div class="lbl">Spelcode</div><div class="code">${esc(g.code)}</div><p>Vrienden openen deze website en vullen de code in.</p><button class="btn" data-a="share">Uitnodiging delen</button></div>`;
+  let h = `<div class="card codebox"><div class="lbl">Spelcode</div><div class="code">${esc(g.code)}</div><p>${APP ? 'Vrienden doen mee in de app of via de gedeelde link.' : 'Vrienden openen deze website en vullen de code in.'}</p><button class="btn" data-a="share">Uitnodiging delen</button></div>`;
   h += `<div class="card"><h3>Spelers (${ps.length})</h3><ul class="plist">${ps.map(p => {
     const tags = [p.id === g.host ? 'host' : '', p.id === S.pid ? 'jij' : ''].filter(Boolean).join(' · ');
     return `<li>${p.id === S.pid ? `<button class="avbtn" data-a="avopen" aria-label="Kies je avatar">${pface(p.id)}</button>` : pface(p.id)}${esc(p.name)}${tags ? `<br><span class="tag">${tags}</span>` : ''}${host && p.id !== S.pid ? `<button class="kick" data-a="kick" data-id="${esc(p.id)}" aria-label="${esc(p.name)} verwijderen">×</button>` : ''}</li>`;
@@ -574,13 +582,13 @@ function rLobby(g) {
   if (host) {
     h += `<div class="card"><h3>Instellingen</h3>
 <div class="row"><span>Aantal vragen</span><div class="seg">${[15, 25, 40, 'all'].map(c => `<button data-a="count" data-v="${c}" aria-pressed="${g.count === c}">${c === 'all' ? 'Alles' : c}</button>`).join('')}</div></div>
-<div class="row"><span>Drankspel</span><button class="switch" data-a="drink" aria-pressed="${!!g.drink}" aria-label="Drankspel aan of uit"></button></div>
+<div class="row"><span>${APP ? 'Strafmodus' : 'Drankspel'}</span><button class="switch" data-a="drink" aria-pressed="${!!g.drink}" aria-label="${APP ? 'Strafmodus' : 'Drankspel'} aan of uit"></button></div>
 <div class="row" style="margin-bottom:8px"><span>Categorieën</span></div>
 <div class="chips">${QCATS.map(c => `<button class="chip${c.spicy ? ' spicy' : ''}" data-a="cat" data-id="${c.id}" aria-pressed="${g.cats.includes(c.id)}">${esc(c.label)}</button>`).join('')}</div>
-<p class="small" style="margin:12px 0 0">${n} vragen${g.cats.includes('ondeugend') ? ', inclusief 18+' : ', zonder 18+'}. Nog ${P.fresh.length} van de ${tot} vragen zijn nieuw voor deze groep. Je hebt 20 seconden per vraag${g.drink ? '; wie te laat is, moet atten' : ''}.</p></div>
+<p class="small" style="margin:12px 0 0">${n} vragen${g.cats.includes('ondeugend') ? ', inclusief 18+' : ', zonder 18+'}. Nog ${P.fresh.length} van de ${tot} vragen zijn nieuw voor deze groep. Je hebt 20 seconden per vraag${g.drink ? (APP ? '; wie te laat is, krijgt een strafopdracht' : '; wie te laat is, moet atten') : ''}.</p></div>
 <button class="btn" data-a="start"${ps.length < 2 || !tot ? ' disabled' : ''}>${ps.length < 2 ? 'Wachten op spelers…' : 'Start het spel'}</button>`;
   } else {
-    h += `<div class="card wait"><p>Wachten tot ${esc(g.hostName || 'de host')} het spel start…</p><p class="small" style="margin-top:6px">${n} vragen · 20 seconden per vraag · ${g.drink ? 'drankspel aan' : 'zonder drankspel'} · ${g.cats.includes('ondeugend') ? 'met 18+' : 'zonder 18+'}</p></div>`;
+    h += `<div class="card wait"><p>Wachten tot ${esc(g.hostName || 'de host')} het spel start…</p><p class="small" style="margin-top:6px">${n} vragen · 20 seconden per vraag · ${g.drink ? (APP ? 'strafmodus aan' : 'drankspel aan') : (APP ? 'zonder strafmodus' : 'zonder drankspel')} · ${g.cats.includes('ondeugend') ? 'met 18+' : 'zonder 18+'}</p></div>`;
   }
   h += `<button class="link" data-a="leave">Spel verlaten</button>`;
   $('lobbyBox').innerHTML = h; show('lobby');
@@ -620,17 +628,17 @@ function rReveal(g) {
   if (!R.win.length) h += `<div class="card win"><h2>Niemand stemde</h2><p>Saai! Door naar de volgende.</p></div>`;
   else if (R.split) {
     h += `<div class="card win" data-k="${esc(R.key)}"><div class="faces">${R.win.map(id => pface(id)).join('')}</div><h2>Geen winnaar</h2><p>${esc(pickLine(LINES.split, R.key))}</p></div>`;
-    if (g.drink) h += `<div class="drink">${esc(names(R.win))} ${R.win.length > 1 ? 'drinken' : 'drinkt'} 1 slok</div>`;
+    if (g.drink) h += `<div class="drink">${esc(names(R.win))} ${APP ? `${R.win.length > 1 ? 'krijgen' : 'krijgt'} 1 strafpunt` : `${R.win.length > 1 ? 'drinken' : 'drinkt'} 1 slok`}</div>`;
   } else {
     let line = R.unan ? pickLine(LINES.unan, R.key) : R.win.length > 1 ? pickLine(LINES.tie, R.key) : pickLine(LINES.one, R.key);
     if (R.win.length === 1 && R.voters.some(v => v[0] === R.win[0] && v[1] === R.win[0])) line += ' En stemde zelf ook nog mee.';
     h += `<div class="card win" data-k="${esc(R.key)}"><div class="faces">${R.win.map(id => pface(id)).join('')}</div><h2>${esc(names(R.win))}</h2><p>${R.top} van de ${R.voters.length} stemmen. ${esc(line)}</p></div>`;
-    if (g.drink) h += `<div class="drink">${esc(names(R.win))} ${R.win.length > 1 ? 'drinken' : 'drinkt'} ${R.sips} slokken${R.unan ? ', want unaniem' : ''}</div>`;
+    if (g.drink) h += `<div class="drink">${esc(names(R.win))} ${APP ? `${R.win.length > 1 ? 'krijgen' : 'krijgt'} ${pts(R.sips)}` : `${R.win.length > 1 ? 'drinken' : 'drinkt'} ${R.sips} slokken`}${R.unan ? ', want unaniem' : ''}</div>`;
   }
   const late = g.drink ? lateOnes(g, R) : [];
-  if (late.length) h += `<div class="drink atten-line"><span class="lf">${late.map(id => pface(id, { eyes: 1, mouth: 3 })).join('')}</span><span>Te laat, dus atten: ${esc(names(late))}</span></div>`;
+  if (late.length) h += `<div class="drink atten-line"><span class="lf">${late.map(id => pface(id, { eyes: 1, mouth: 3 })).join('')}</span><span>${APP ? 'Te laat, dus een strafopdracht' : 'Te laat, dus atten'}: ${esc(names(late))}</span></div>`;
   const mv = ((S.players[S.pid] && S.players[S.pid].votes) || {})[R.key];
-  if (!O.on) h += `<p class="you">${!mv ? (late.includes(S.pid) ? 'Jij was te laat. Atten!' : 'Jij stemde niet.') : !R.split && R.right.includes(S.pid) ? 'Goed gegokt! Je zat bij de meerderheid.' : `Jij stemde op ${esc(nameOf(mv))}.`}</p>`;
+  if (!O.on) h += `<p class="you">${!mv ? (late.includes(S.pid) ? (APP ? 'Jij was te laat. Strafopdracht!' : 'Jij was te laat. Atten!') : 'Jij stemde niet.') : !R.split && R.right.includes(S.pid) ? 'Goed gegokt! Je zat bij de meerderheid.' : `Jij stemde op ${esc(nameOf(mv))}.`}</p>`;
   const bars = Object.entries(R.counts).sort((a, b) => b[1] - a[1]);
   if (bars.length) h += `<div class="card"><h3>Stemmen</h3><div class="bars">${bars.map(([id, n]) => `<div class="brow">${pface(id)}<span>${esc(nameOf(id))}</span><span class="tr"><i style="width:${(n / R.voters.length) * 100}%"></i></span><b>${n}</b></div>`).join('')}</div></div>`;
   if (g.host === S.pid) h += `<button class="btn" data-a="next">${g.i + 1 >= g.order.length ? 'Naar de eindstand' : 'Volgende vraag'}</button>`;
@@ -675,12 +683,12 @@ function endTitles(g, ps, rounds, tot) {
     ['Volksvijand Nummer 1', s => s.unan ? s.unan * 100 + s.got : null, s => `Werd ${s.unan}× unaniem gekozen. De groep is eruit.`],
     ['Narcist', s => s.self >= 2 ? s.self : null, s => `Stemde ${s.self}× op zichzelf. Zelfkennis of zelfliefde?`],
     ['Stalker', s => { const f = fav(s); return f && f[1] >= 3 && f[1] >= s.cast * 0.4 ? f[1] : null; }, s => { const f = fav(s); return `Stemde ${f[1]}× op ${nameOf(f[0])}. Is alles goed thuis?`; }],
-    [g.drink ? 'Atkampioen' : 'Slome Duikelaar', s => s.miss >= 2 ? s.miss : null, s => `Was ${s.miss}× te laat met stemmen.${g.drink ? ' Proost.' : ''}`]
+    [g.drink && !APP ? 'Atkampioen' : 'Slome Duikelaar', s => s.miss >= 2 ? s.miss : null, s => `Was ${s.miss}× te laat met stemmen.${g.drink && !APP ? ' Proost.' : ''}`]
   ];
   const LATE = [
     ['Dwarsligger', s => s.lone >= 2 ? s.lone : null, s => `Stemde ${s.lone}× als enige op iemand. Ziet dingen die wij niet zien.`],
     ['Kuddedier', s => s.cast >= 4 && s.maj / s.cast >= 0.6 ? s.maj / s.cast : null, s => `Stemde ${s.maj} van de ${s.cast} keer met de meerderheid mee. Eigen mening? Nooit van gehoord.`],
-    ['Bodemloze Put', s => g.drink && s.sips >= 6 ? s.sips : null, s => `Moest ${s.sips} slokken drinken. Hydrateren is belangrijk.`],
+    [APP ? 'Strafkoning' : 'Bodemloze Put', s => g.drink && s.sips >= 6 ? s.sips : null, s => APP ? `Verzamelde ${s.sips} strafpunten. Niemand deed het beter, of slechter.` : `Moest ${s.sips} slokken drinken. Hydrateren is belangrijk.`],
     ['Onschuldig Lammetje', s => s.got === 0 ? 1 : null, () => 'Kreeg de hele avond geen enkele stem. Verdacht.']
   ];
   const out = {};
@@ -706,7 +714,7 @@ function rEnd(g) {
   const T = endTitles(g, ps, rounds, tot);
   let h = `<h2 class="title">Jullie titels</h2><p class="hint">Geen winnaars vanavond, alleen bewijs.</p><div class="card">${ps.map(p => {
     const t = T[p.id], sips = (tot[p.id] || {}).sips || 0;
-    const extra = g.drink && sips && t.t !== 'Bodemloze Put' ? ` · ${sips} ${sips === 1 ? 'slok' : 'slokken'}` : '';
+    const extra = g.drink && sips && t.t !== 'Bodemloze Put' && t.t !== 'Strafkoning' ? ` · ${APP ? pts(sips) : `${sips} ${sips === 1 ? 'slok' : 'slokken'}`}` : '';
     return `<div class="award">${pface(p.id)}<div><b>${esc(p.name)}</b><span class="ttl">${esc(t.t)}</span><small>${esc(t.why)}${extra}</small></div></div>`;
   }).join('')}</div>`;
   if (g.host === S.pid) h += `<button class="btn" data-a="again">Nog een potje</button>`;
@@ -725,14 +733,17 @@ function offCfg() {
   try { c = JSON.parse(ls.get('wvo-off') || 'null'); } catch {}
   c = c && typeof c === 'object' ? c : {};
   const names = Array.isArray(c.names) ? c.names.filter(n => typeof n === 'string' && n.trim()).slice(0, 12) : [];
-  const cats = Array.isArray(c.cats) ? c.cats.filter(id => CAT[id]) : QCATS.map(x => x.id);
+  const cats = Array.isArray(c.cats) ? c.cats.filter(id => CAT[id]) : DEFAULT_CATS();
+  /* Nieuwe categorieën sinds de vorige keer staan meteen aan. */
+  const known = Array.isArray(c.known) ? c.known : ['looks', 'gewoontes', 'genant', 'karakter', 'feest', 'geld', 'toekomst', 'online', 'watals', 'liefde', 'eerlijk', 'lief', 'ondeugend'];
+  QCATS.forEach(x => { if (!known.includes(x.id) && !cats.includes(x.id)) cats.push(x.id); });
   const av = {};
   if (c.av && typeof c.av === 'object') Object.keys(c.av).forEach(k => { const a = avOk(c.av[k]); if (a) av[k] = a; });
-  return { names, count: c.count === 'all' || [15, 25, 40].includes(c.count) ? c.count : 15, drink: c.drink !== false, cats: cats.length ? cats : QCATS.map(x => x.id), av };
+  return { names, count: c.count === 'all' || [15, 25, 40].includes(c.count) ? c.count : 15, drink: c.drink !== false, cats: cats.length ? cats : DEFAULT_CATS(), av };
 }
 function offCfgSave() {
   const g = S.game;
-  ls.set('wvo-off', JSON.stringify({ names: O.cfg.names, count: g.count, drink: g.drink, cats: g.cats, av: O.cfg.av }));
+  ls.set('wvo-off', JSON.stringify({ names: O.cfg.names, count: g.count, drink: g.drink, cats: g.cats, av: O.cfg.av, known: QCATS.map(x => x.id) }));
 }
 function offSave() {
   if (!O.on || O.phase === 'setup') { ls.del('wvo-offgame'); return; }
@@ -886,10 +897,10 @@ function rOffSetup(g) {
 <p class="small" style="margin:10px 0 0">Tik op een gezicht om de avatar te kiezen.${names.length < 3 ? ' Met 3 of meer spelers wordt het pas echt spannend.' : ''}</p></div>`;
   h += `<div class="card"><h3>Instellingen</h3>
 <div class="row"><span>Aantal vragen</span><div class="seg">${[15, 25, 40, 'all'].map(c => `<button data-a="count" data-v="${c}" aria-pressed="${g.count === c}">${c === 'all' ? 'Alles' : c}</button>`).join('')}</div></div>
-<div class="row"><span>Drankspel</span><button class="switch" data-a="drink" aria-pressed="${!!g.drink}" aria-label="Drankspel aan of uit"></button></div>
+<div class="row"><span>${APP ? 'Strafmodus' : 'Drankspel'}</span><button class="switch" data-a="drink" aria-pressed="${!!g.drink}" aria-label="${APP ? 'Strafmodus' : 'Drankspel'} aan of uit"></button></div>
 <div class="row" style="margin-bottom:8px"><span>Categorieën</span></div>
 <div class="chips">${QCATS.map(c => `<button class="chip${c.spicy ? ' spicy' : ''}" data-a="cat" data-id="${c.id}" aria-pressed="${g.cats.includes(c.id)}">${esc(c.label)}</button>`).join('')}</div>
-<p class="small" style="margin:12px 0 0">${n} vragen${g.cats.includes('ondeugend') ? ', inclusief 18+' : ', zonder 18+'}. Nog ${P.fresh.length} van de ${tot} vragen zijn nieuw op deze telefoon. Iedereen heeft 20 seconden om te stemmen${g.drink ? '; wie te laat is, moet atten' : ''}.</p></div>
+<p class="small" style="margin:12px 0 0">${n} vragen${g.cats.includes('ondeugend') ? ', inclusief 18+' : ', zonder 18+'}. Nog ${P.fresh.length} van de ${tot} vragen zijn nieuw op deze telefoon. Iedereen heeft 20 seconden om te stemmen${g.drink ? (APP ? '; wie te laat is, krijgt een strafopdracht' : '; wie te laat is, moet atten') : ''}.</p></div>
 <button class="btn" data-a="start"${names.length < 2 || !tot ? ' disabled' : ''}>${names.length < 2 ? 'Voeg minstens 2 spelers toe' : 'Start het spel'}</button>
 <button class="link" data-a="oback">Terug</button>`;
   $('lobbyBox').innerHTML = h; show('lobby');
@@ -914,6 +925,26 @@ function rOffQ(g) {
 <button class="btn" data-a="ovote"${O.sel ? '' : ' disabled'}>${O.sel && S.players[O.sel] ? `Stem op ${esc(S.players[O.sel].name)} en geef door` : 'Kies eerst iemand'}</button>`;
   }
   $('playBox').innerHTML = h; show('play');
+}
+
+/* ---------- vaste teksten op de startpagina ---------- */
+function staticTexts() {
+  const ol = document.querySelector('#home details ol'), sm = document.querySelector('#home details p.small');
+  const link = `<a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacybeleid</a>`;
+  if (APP) {
+    if (ol) ol.innerHTML = `<li>Eén iemand start een nieuw spel en kiest de instellingen.</li>
+<li>De rest doet mee met de spelcode: in de app, of via de gedeelde link in de browser.</li>
+<li>Bij elke vraag heb je 20 seconden om stiekem te stemmen op wie het best past. Op jezelf stemmen mag ook.</li>
+<li>Met de strafmodus aan krijgt wie de meeste stemmen krijgt 2 strafpunten (4 als het unaniem is). Stemt iedereen op iemand anders, dan krijgt iedereen met een stem 1 strafpunt.</li>
+<li>Niet op tijd gestemd terwijl de strafmodus aanstaat? Dan gaat het alarm af en krijg je een strafopdracht.</li>
+<li>Aan het eind is er geen winnaar: iedereen krijgt een titel die past bij hoe het spel liep.</li>
+<li>Geen internet, bijvoorbeeld in het vliegtuig? Kies Offline spelen en laat één telefoon rondgaan.</li>`;
+    if (sm) sm.innerHTML = `Niemand heeft een account nodig. Online spelen loopt via een gratis openbare server; alleen namen, avatars en stemmen gaan daarheen, en die worden na twee dagen gewist. ${link}`;
+    const big = document.querySelector('#atten .atten-big'); if (big) big.textContent = 'TE LAAT!';
+    const gl = document.querySelector('#atten .glass'); if (gl) gl.remove();
+    const b = document.querySelector('#atten [data-a=attendone]'); if (b) b.textContent = 'Opdracht gedaan';
+    if ($('atten')) $('atten').setAttribute('aria-label', 'Te laat');
+  } else if (sm && !sm.querySelector('a')) sm.insertAdjacentHTML('beforeend', ' ' + link);
 }
 
 /* ---------- events & opstarten ---------- */
@@ -943,9 +974,10 @@ S.pid = ls.get('wvo-pid') || ('p' + Math.random().toString(36).slice(2, 12));
 ls.set('wvo-pid', S.pid);
 $('name').value = ls.get('wvo-name') || '';
 try { S.av = avOk(JSON.parse(ls.get('wvo-av') || 'null')); } catch { S.av = null; }
+staticTexts();
 setInterval(tick, 250);
 const offResumed = !hashCode() && offRestore();
 connect(offResumed ? null : ls.get('wvo-code'));
 /* Bewaar de website op de telefoon, zodat hij ook zonder internet opent (bijvoorbeeld in het vliegtuig). */
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!APP && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
