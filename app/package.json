@@ -1,6 +1,6 @@
 {
   "name": "wie-van-ons-app",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "iOS-app van Wie van ons? (Capacitor). Bouwen gebeurt in GitHub Actions: zie .github/workflows/ios.yml.",
   "scripts": {
@@ -9,6 +9,7 @@
   "dependencies": {
     "@capacitor/cli": "8.7.1",
     "@capacitor/core": "8.7.1",
+    "@capacitor/filesystem": "8.1.6",
     "@capacitor/haptics": "8.0.2",
     "@capacitor/ios": "8.7.1",
     "@capacitor/share": "8.0.3",

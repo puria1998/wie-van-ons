@@ -2,7 +2,8 @@
    Opent het spel (index.html uit de hoofdmap) in Chrome zonder venster, in app-modus, en fotografeert
    het koopscherm (1290 x 2796, iPhone-formaat):
    - 'ov':  Op Volgorde kiezen en op "Ontgrendel" tikken;
-   - 'wvo': Meeste Stemmen, offline spelen, en bij Aantal vragen op 25 tikken (alle rondes ontgrendelen).
+   - 'wvo': Meeste Stemmen, offline spelen, en bij Aantal vragen op 25 tikken (alle rondes ontgrendelen);
+   - 'kb':  Krabbel kiezen en op "Ontgrendel" tikken.
    Gebruikt door asc.mjs. Los proberen: node review-shot.mjs wvo koopscherm.png */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -63,7 +64,7 @@ export async function reviewShot(kind = 'ov') {
     await s('Page.addScriptToEvaluateOnNewDocument', { source: `window.WVO_APP = 1;
       window.WVO_STORE = { products: ids => Promise.resolve(ids.map(id => ({ id, price: '€ 1,99' }))), owned: () => Promise.resolve([]),
         buy: () => new Promise(() => {}), restore: () => Promise.resolve([]) };
-      try { localStorage.setItem('wvo-pick', ${JSON.stringify(kind === 'wvo' ? 'wvo' : 'ov')}); localStorage.removeItem('wvo-off'); } catch (e) {}` });
+      try { localStorage.setItem('wvo-pick', ${JSON.stringify(['wvo', 'ov', 'kb'].includes(kind) ? kind : 'ov')}); localStorage.removeItem('wvo-off'); } catch (e) {}` });
     await s('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/index.html` });
     if (!(await until(`!!document.querySelector('#games .gtile')`, 60))) throw new Error('het spel laadde niet');
     await until(`!document.querySelector('#home [data-a=new]').disabled`, 40);
@@ -91,7 +92,7 @@ export async function reviewShot(kind = 'ov') {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const kind = process.argv[2] === 'wvo' ? 'wvo' : 'ov';
+  const kind = ['wvo', 'kb'].includes(process.argv[2]) ? process.argv[2] : 'ov';
   const out = process.argv[3] || `koopscherm-${kind}.png`;
   fs.writeFileSync(out, await reviewShot(kind));
   console.log(`Opgeslagen: ${out}`);

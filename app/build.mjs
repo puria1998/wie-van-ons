@@ -1,6 +1,6 @@
 /* Maakt de iPhone-app van Wie van ons? klaar om te bouwen.
-   1. Zet de website (index.html, game.js, questions.js) in www/, met lettertypes en de verbindingsbibliotheek erin,
-      zodat de app ook zonder internet opent.
+   1. Zet de website (index.html, game.js, questions.js en de map krabbel/) in www/, met lettertypes en de
+      verbindingsbibliotheken erin, zodat de app ook zonder internet opent.
    2. Maakt of werkt het Xcode-project bij (Capacitor).
    3. Zet naam, versie, alleen-iPhone, staand scherm, icoon en opstartscherm goed.
    Gebruik: node build.mjs   (BUILD_NUMBER=12 node build.mjs zet het buildnummer) */
@@ -49,6 +49,15 @@ const game = fs.readFileSync(path.join(root, 'game.js'), 'utf8');
 must(game.includes('window.WVO_APP'), 'game.js heeft nog geen app-modus');
 fs.copyFileSync(path.join(here, 'native.js'), path.join(www, 'native.js'));
 fs.copyFileSync(nm('mqtt/dist/mqtt.min.js'), path.join(www, 'mqtt.min.js'));
+/* Krabbel (tekenen en raden) heeft een eigen pagina met eigen lettertypes en verbinding (PeerJS).
+   In de app krijgt die pagina ook de koppeling met iOS (aankopen, trillen, delen). */
+const kbDst = path.join(www, 'krabbel');
+fs.cpSync(path.join(root, 'krabbel'), kbDst, { recursive: true });
+let kb = fs.readFileSync(path.join(kbDst, 'index.html'), 'utf8');
+must(kb.includes('<script src="config.js"></script>'), 'config.js-regel niet gevonden in krabbel/index.html');
+kb = kb.replace('<script src="config.js"></script>', '<script src="../native.js"></script>\n<script src="config.js"></script>');
+fs.writeFileSync(path.join(kbDst, 'index.html'), kb);
+for (const f of ['peerjs.min.js', 'avatar.js', 'packs.js', 'config.js']) must(fs.existsSync(path.join(kbDst, f)), `krabbel/${f} ontbreekt`);
 
 /* Lettertypes: Bagel Fat One (koppen) en Nunito 600/800/900, Latijns schrift. */
 const fonts = [
@@ -94,6 +103,8 @@ edit('Info.plist', x => {
   x = plistSet(x, 'UIRequiredDeviceCapabilities', '<array>\n\t\t<string>arm64</string>\n\t</array>');
   x = plistSet(x, 'UISupportedInterfaceOrientations', '<array>\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t</array>');
   x = plistSet(x, 'UIRequiresFullScreen', '<true/>');
+  /* Krabbel: "Bewaar of deel tekening" kan de tekening in Foto's zetten. Zonder deze tekst stopt de app dan. */
+  x = plistSet(x, 'NSPhotoLibraryAddUsageDescription', "<string>Wie van ons? bewaart je Krabbel-tekening in Foto's als je daarom vraagt.</string>");
   return x;
 });
 const build = String(process.env.BUILD_NUMBER || '1').replace(/\D/g, '') || '1';

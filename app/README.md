@@ -2,11 +2,12 @@
 
 Dit is de App Store-versie van de website. GitHub bouwt de app op een Mac in de cloud, dus zelf heb je geen Mac nodig.
 
-De app heet **Wie van ons?** (in de App Store: Wie van ons? Vriendenspel) en heeft twee spellen:
+De app heet **Wie van ons?** (in de App Store: Wie van ons? Vriendenspel) en heeft drie spellen:
 - **Meeste Stemmen**: gratis met rondes van 15 vragen. Rondes van 25, 40 of alle vragen zijn een eenmalige in-app-aankoop van € 1,99.
 - **Op Volgorde**: eenmalige in-app-aankoop van € 1,99.
+- **Krabbel** (vanaf versie 1.1): tekenen en raden, eenmalige in-app-aankoop van € 1,99 met alle woordpakketten. Krabbel is gemaakt door een vriend (github.com/martijnroel294-cmd/Krabbel) en staat in de map `krabbel/` met een eigen pagina, eigen stijl en een rechtstreekse verbinding tussen de telefoons (PeerJS).
 
-Alleen wie een spel start (de host) heeft een aankoop nodig; de rest doet gratis mee, in de app of via de website. Op de website is Meeste Stemmen helemaal gratis (ook de lange rondes); Op Volgorde kun je daar niet zelf starten, wel meedoen.
+Alleen wie een spel start (de host) heeft een aankoop nodig; de rest doet gratis mee, in de app of via de website. Op de website is Meeste Stemmen helemaal gratis (ook de lange rondes); Op Volgorde en Krabbel kun je daar niet zelf starten, wel meedoen.
 
 Verschillen met de website:
 - Strafmodus (strafpunten en onschuldige opdrachten) in plaats van het drankspel. Apple weigert drankspel-apps.
@@ -23,6 +24,7 @@ Verschillen met de website:
 | `asc.mjs` | Controleert App Store Connect vóór het uploaden, kiest het buildnummer en maakt de aankopen aan |
 | `review-shot.mjs` | Maakt in Chrome een screenshot van het koopscherm voor Apple; `asc.mjs` uploadt het |
 | `STORE.md` | Alle teksten en antwoorden voor App Store Connect |
+| `krabbel-patch.py` | Zet een nieuwe versie van Krabbel (het originele `www/index.html`) om naar `krabbel/index.html` in deze app: aankoop, terugknop, deellinks |
 | `../.github/workflows/ios.yml` | De bouwstraat |
 
 ## Stappen naar de App Store
@@ -54,4 +56,8 @@ Pas `version` aan in `package.json` (bijvoorbeeld 1.0.1) en start de workflow. H
 
 ## Nog een spel toevoegen
 
-Een nieuw betaald spel krijgt een eigen product-ID. Zet het in `GAMES` bovenin het spel (game.js) en in `IAPS` in `asc.mjs`; de workflow maakt de aankoop dan zelf aan.
+Een nieuw betaald spel krijgt een eigen product-ID. Zet het in `GAMES` bovenin het spel (game.js) en in `IAPS` in `asc.mjs`; de workflow maakt de aankoop dan zelf aan. Een spel met een eigen pagina (zoals Krabbel) krijgt in `GAMES` ook `page`: de startpagina stuurt je daarheen met `?go=new`, `?go=local` of `?join=CODE`.
+
+## Krabbel bijwerken
+
+Heeft de maker een nieuwe versie van Krabbel? Kopieer `avatar.js`, `packs.js` en `fonts/` uit zijn `www/` naar `krabbel/` en draai `python3 app/krabbel-patch.py <zijn www/index.html> krabbel/index.html`. Past een stap niet meer, dan stopt het script en zegt het welke.

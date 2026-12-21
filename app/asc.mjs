@@ -2,7 +2,7 @@
    - registreert de bundel-ID als die nog niet bestaat;
    - kijkt of de app al is aangemaakt in App Store Connect (dat moet je één keer zelf doen);
    - kiest het volgende buildnummer en zoekt de team-ID op;
-   - maakt de aankopen aan (Op Volgorde en alle rondes van Meeste Stemmen, elk eenmalig € 1,99),
+   - maakt de aankopen aan (Op Volgorde, alle rondes van Meeste Stemmen en Krabbel, elk eenmalig € 1,99),
      met naam, prijs, landen en review-screenshot.
      Lukt een stap daarvan niet, dan meldt hij wat je zelf moet doen, maar de build gaat gewoon door.
    Schrijft BUILD_NUMBER en TEAM_ID naar $GITHUB_ENV. */
@@ -90,6 +90,16 @@ const IAPS = [{
   ],
   reviewNote: 'Unlocks longer rounds in the free game "Meeste Stemmen" (Dutch for "Most Votes"). Without it, rounds have 15 questions; with it, the host can choose 25, 40 or all questions. To see it: keep "Meeste Stemmen" selected on the start screen and tap "Rondes van 25, 40 of alle vragen? Ontgrendel voor € 1,99", or tap "Offline spelen op één telefoon" and tap 25 at "Aantal vragen". Only the host needs it; friends join for free. "Aankopen herstellen" restores the purchase.',
   shot: 'wvo'
+}, {
+  productId: 'io.github.puria1998.wievanons.krabbel',
+  name: 'Krabbel',
+  price: '1.99', territory: 'NLD',
+  locales: [
+    { locale: 'nl-NL', name: 'Krabbel', description: 'Extra spel: teken en raad met vrienden.' },
+    { locale: 'en-US', name: 'Krabbel', description: 'Bonus game: draw and guess with friends.' }
+  ],
+  reviewNote: 'Unlocks the drawing and guessing game "Krabbel" (Dutch for "Scribble"), including all word packs (Normaal, Pittig and 18+). Tap the "Krabbel" tile on the start screen, then "Ontgrendel voor € 1,99". After buying, "Krabbel starten" creates a room; only the host needs the purchase, friends join for free with the room code (in the app or on the website). To test alone: buy it, tap "Offline spelen op één telefoon", add two names and pass the device. "Aankopen herstellen" restores the purchase.',
+  shot: 'kb'
 }];
 async function setupIap(app, cfg) {
   const warn = m => console.log(`::warning::${m}`);
@@ -189,4 +199,4 @@ async function setupIap(app, cfg) {
   });
 }
 for (const cfg of IAPS) await setupIap(app, cfg);
-console.log('Let op: de eerste aankopen stuur je samen met een app-versie in (App Store Connect → versie → In-app-aankopen → kies Op Volgorde en Meeste Stemmen: alle rondes). Kopen werkt pas als de overeenkomst voor betaalde apps actief is.');
+console.log('Let op: de eerste aankopen stuur je samen met een app-versie in (App Store Connect → versie → In-app-aankopen → kies de nieuwe aankopen, zoals Krabbel). Kopen werkt pas als de overeenkomst voor betaalde apps actief is.');
