@@ -277,7 +277,7 @@ async function createGame() {
   }
   const now = Date.now();
   const base = { code, host: S.pid, hostName: S.name, status: 'lobby', r: 0, i: 0, order: [], used: [], created: now, updated: now };
-  const g = t === 'ov' ? { ...base, type: 'ov', stmts: [], usedc: [], n: 10, heat: 'all', cats: [], drink: false } : { ...base, count: 25, cats: DEFAULT_CATS(), drink: true };
+  const g = t === 'ov' ? { ...base, type: 'ov', stmts: [], usedc: [], n: 10, heat: 'all', cats: [], drink: false } : { ...base, count: allRounds() ? 25 : 15, cats: DEFAULT_CATS(), drink: true };
   pub(code + '/g', g);
   await enter(code, g, true);
   setStatus(''); homeButtons(true);
@@ -343,7 +343,7 @@ function setPlayer(id, doc) {
 }
 async function share() {
   const url = (APP ? WEB_URL : location.origin + location.pathname) + '#' + S.code;
-  const text = gType(S.game) === 'ov' ? `Doe mee met Op Volgorde! Spelcode: ${S.code}` : `Doe mee met Wie van ons? Spelcode: ${S.code}`;
+  const text = gType(S.game) === 'ov' ? `Doe mee met Op Volgorde! Spelcode: ${S.code}` : `Doe mee met Meeste Stemmen! Spelcode: ${S.code}`;
   try { if (navigator.share) { await navigator.share({ title: 'Wie van ons?', text, url }); return; } }
   catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Link gekopieerd. Plak hem in de groepsapp.'); }
@@ -535,6 +535,8 @@ function act(a, d) {
   if (a === 'attendone') { showAtten(false); if (O.on && O.phase === 'late') offNext(); return; }
   if (a.startsWith('av')) return avAct(a, d);
   if (a === 'pick') { if (GAMES[d.g]) { ST.pick = d.g; ls.set('wvo-pick', d.g); rGames(); } return; }
+  if (a === 'sheet') { if (GAMES[d.g]) openSheet(d.g); return; }
+  if (a === 'count' && lockedCount(d.v === 'all' ? 'all' : Number(d.v))) { openSheet('wvo'); return; }
   if (a === 'buy') return buyGame(d.g || ST.sheet || 'ov');
   if (a === 'restore') return restoreBuys();
   if (a === 'sheetclose') { ST.sheet = null; return rSheet(); }
@@ -587,7 +589,7 @@ function rLobby(g) {
   let h = lobbyCode(g) + lobbyPlayers(g, ps, host, 2);
   if (host) {
     h += `<div class="card"><h3>Instellingen</h3>
-<div class="row"><span>Aantal vragen</span><div class="seg">${[15, 25, 40, 'all'].map(c => `<button data-a="count" data-v="${c}" aria-pressed="${g.count === c}">${c === 'all' ? 'Alles' : c}</button>`).join('')}</div></div>
+<div class="row"><span>Aantal vragen</span><div class="seg">${countBtns(g)}</div></div>
 <div class="row"><span>${APP ? 'Strafmodus' : 'Drankspel'}</span><button class="switch" data-a="drink" aria-pressed="${!!g.drink}" aria-label="${APP ? 'Strafmodus' : 'Drankspel'} aan of uit"></button></div>
 <div class="row" style="margin-bottom:8px"><span>Categorieën</span></div>
 <div class="chips">${QCATS.map(c => `<button class="chip${c.spicy ? ' spicy' : ''}" data-a="cat" data-id="${c.id}" aria-pressed="${g.cats.includes(c.id)}">${esc(c.label)}</button>`).join('')}</div>
@@ -768,7 +770,7 @@ function offEnter() {
   O.cfg.names = O.cfg.names.slice(0, 12);
   const now = Date.now();
   const base = { code: '', host: S.pid, hostName: '', status: 'lobby', r: 0, i: 0, order: [], used: [], created: now, updated: now, timeUp: false };
-  S.game = t === 'ov' ? { ...base, type: 'ov', stmts: [], usedc: [], n: O.cfg.ovn, heat: O.cfg.heat, cats: [], drink: false } : { ...base, count: O.cfg.count, cats: O.cfg.cats, drink: O.cfg.drink };
+  S.game = t === 'ov' ? { ...base, type: 'ov', stmts: [], usedc: [], n: O.cfg.ovn, heat: O.cfg.heat, cats: [], drink: false } : { ...base, count: lockedCount(O.cfg.count) ? 15 : O.cfg.count, cats: O.cfg.cats, drink: O.cfg.drink };
   S.players = {};
   offCfgSave(); setHash(null);
   render(); wake();
@@ -922,7 +924,7 @@ function rOffSetup(g) {
   let h = `<div class="card offhead"><h3>Offline spelen</h3><p>Geen internet nodig. Eén telefoon gaat rond: iedereen stemt om de beurt, stiekem, en geeft hem dan door.</p></div>`;
   h += offPlayersCard(names, 2);
   h += `<div class="card"><h3>Instellingen</h3>
-<div class="row"><span>Aantal vragen</span><div class="seg">${[15, 25, 40, 'all'].map(c => `<button data-a="count" data-v="${c}" aria-pressed="${g.count === c}">${c === 'all' ? 'Alles' : c}</button>`).join('')}</div></div>
+<div class="row"><span>Aantal vragen</span><div class="seg">${countBtns(g)}</div></div>
 <div class="row"><span>${APP ? 'Strafmodus' : 'Drankspel'}</span><button class="switch" data-a="drink" aria-pressed="${!!g.drink}" aria-label="${APP ? 'Strafmodus' : 'Drankspel'} aan of uit"></button></div>
 <div class="row" style="margin-bottom:8px"><span>Categorieën</span></div>
 <div class="chips">${QCATS.map(c => `<button class="chip${c.spicy ? ' spicy' : ''}" data-a="cat" data-id="${c.id}" aria-pressed="${g.cats.includes(c.id)}">${esc(c.label)}</button>`).join('')}</div>
@@ -954,18 +956,35 @@ function rOffQ(g) {
 }
 
 /* ---------- spellen, aankopen en de startpagina ---------- */
-/* Wie van ons? is gratis. Extra spellen koop je één keer in de app; alleen de host heeft ze nodig, de rest doet gratis mee.
-   Op de website kun je een betaald spel niet zelf starten, wel meedoen met een code. */
+/* Meeste Stemmen is gratis met rondes van 15 vragen; langere rondes (25, 40, alles) ontgrendel je één keer in de app.
+   Extra spellen zoals Op Volgorde koop je ook één keer. Alleen de host heeft een aankoop nodig, de rest doet gratis mee.
+   Op de website is Meeste Stemmen helemaal gratis; een betaald spel start je daar niet zelf, maar meedoen met een code kan wel. */
 const GAMES = {
-  wvo: { name: 'Wie van ons?', sub: 'Stem stiekem op wie het best bij de vraag past', min: 2 },
+  wvo: { name: 'Meeste Stemmen', sub: 'Stem stiekem op wie het best bij de vraag past', min: 2, full: 'io.github.puria1998.wievanons.meestestemmen', price: '€ 1,99', tag: 'alle rondes' },
   ov: { name: 'Op Volgorde', sub: 'Zet je vrienden op volgorde, van meest naar minst', min: 3, product: 'io.github.puria1998.wievanons.opvolgorde', price: '€ 1,99', tag: 'geen genade' }
 };
 const gType = g => (g && g.type === 'ov' ? 'ov' : 'wvo');
 const qCount = g => (gType(g) === 'ov' ? (g.stmts || []).length : g.order.length);
 const ST = { pick: ls.get('wvo-pick') === 'ov' ? 'ov' : 'wvo', owned: new Set(), prices: {}, busy: false, sheet: null };
-const gameOf = product => Object.keys(GAMES).find(k => GAMES[k].product === product);
-const owns = t => t === 'wvo' || ST.owned.has(t);
+const prodOf = t => (GAMES[t] ? GAMES[t].product || GAMES[t].full : null);
+const gameOf = product => Object.keys(GAMES).find(k => prodOf(k) === product);
+const owns = t => ST.owned.has(t);
 const canHost = t => t === 'wvo' || (APP && owns(t));
+/* Rondes van meer dan 15 vragen: op de website altijd, in de app na de aankoop. */
+const allRounds = () => !APP || owns('wvo');
+const lockedCount = c => !allRounds() && c !== 15;
+const LOCK = '<svg class="lock" width="11" height="13" viewBox="0 0 12 14" aria-hidden="true"><rect x="1" y="6" width="10" height="7.5" rx="2" fill="currentColor"/><path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+function countBtns(g) {
+  return [15, 25, 40, 'all'].map(c => {
+    const lk = lockedCount(c), label = c === 'all' ? 'Alles' : c;
+    return `<button data-a="count" data-v="${c}" aria-pressed="${g.count === c}"${lk ? ` class="lk" aria-label="${label === 'Alles' ? 'Alle' : label} vragen: ontgrendel voor ${esc(priceOf('wvo'))}"` : ''}>${lk ? LOCK : ''}${label}</button>`;
+  }).join('');
+}
+/* Na een aankoop of herstel: een open instellingenscherm opnieuw tekenen, zodat de slotjes verdwijnen. */
+function redrawSetup() {
+  const g = S.game;
+  if (g && (O.on ? O.phase === 'setup' : g.status === 'lobby')) render();
+}
 const priceOf = t => ST.prices[t] || GAMES[t].price;
 function setOwned(products, add) {
   if (!add) ST.owned = new Set();
@@ -973,7 +992,7 @@ function setOwned(products, add) {
   ls.set('wvo-owned', JSON.stringify([...ST.owned]));
 }
 async function storeInit() {
-  try { const c = JSON.parse(ls.get('wvo-owned') || '[]'); if (Array.isArray(c)) c.forEach(id => { if (GAMES[id] && GAMES[id].product) ST.owned.add(id); }); } catch {}
+  try { const c = JSON.parse(ls.get('wvo-owned') || '[]'); if (Array.isArray(c)) c.forEach(id => { if (prodOf(id)) ST.owned.add(id); }); } catch {}
   rGames();
   if (APP) addEventListener('wvo-store', () => { storeRefresh(); });
   await storeRefresh(true);
@@ -983,30 +1002,30 @@ async function storeRefresh(prices) {
   if (!APP || !st) return;
   if (prices) {
     try {
-      const list = await st.products(Object.values(GAMES).filter(x => x.product).map(x => x.product));
+      const list = await st.products(Object.keys(GAMES).map(prodOf).filter(Boolean));
       (list || []).forEach(p => { const id = gameOf(p.id); if (id && p.price) ST.prices[id] = p.price; });
     } catch {}
   }
   try { setOwned(await st.owned()); } catch {}
-  rGames(); rSheet();
+  rGames(); rSheet(); redrawSetup();
 }
 async function buyGame(t) {
-  const st = window.WVO_STORE, g = GAMES[t];
-  if (!g || !g.product) return;
+  const st = window.WVO_STORE, g = GAMES[t], prod = prodOf(t);
+  if (!g || !prod) return;
   if (!APP || !st) { openSheet(t); return; }
   if (ST.busy) return;
   ST.busy = true; rSheet();
   try {
-    if (await st.buy(g.product)) {
-      setOwned([g.product], true); ST.sheet = null;
-      toast(`${g.name} is van jou. Veel plezier!`);
+    if (await st.buy(prod)) {
+      setOwned([prod], true); ST.sheet = null;
+      toast(t === 'wvo' ? 'Alle rondes zijn ontgrendeld. Veel plezier!' : `${g.name} is van jou. Veel plezier!`);
     }
   } catch (e) {
     const m = String((e && (e.message || e.errorMessage)) || e || '');
     if (/pending/i.test(m)) toast('De aankoop wacht nog op goedkeuring. Zodra hij binnen is, staat het spel klaar.');
     else if (!/cancel/i.test(m)) toast('Kopen lukte niet. Check je internet en probeer het nog eens.');
   }
-  ST.busy = false; rSheet(); rGames();
+  ST.busy = false; rSheet(); rGames(); redrawSetup();
 }
 async function restoreBuys() {
   const st = window.WVO_STORE;
@@ -1017,19 +1036,20 @@ async function restoreBuys() {
     toast(ST.owned.size ? 'Je aankopen zijn hersteld.' : 'Geen eerdere aankopen gevonden op dit Apple-account.');
     if (ST.sheet && owns(ST.sheet)) ST.sheet = null;
   } catch { toast('Herstellen lukte niet. Check je internet en probeer het nog eens.'); }
-  ST.busy = false; rSheet(); rGames();
+  ST.busy = false; rSheet(); rGames(); redrawSetup();
 }
 function openSheet(t) { ST.sheet = t; rSheet(); }
 function rSheet() {
   const el = $('sheet'); if (!el) return;
   const t = ST.sheet, g = GAMES[t];
   if (!g) { el.hidden = true; el.innerHTML = ''; return; }
-  const about = `<p>Je krijgt een stelling, bijvoorbeeld <i>Wie zou het eerst een tattoo laten zetten?</i>, en zet je vrienden in de volgorde die jij vindt. Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit. Aan het eind krijgt iedereen een titel.</p>
+  const about = t === 'wvo' ? `<p>Gratis speel je Meeste Stemmen met rondes van 15 vragen. Ontgrendel alle rondes en speel met 25, 40 of alle ${Q.length} vragen achter elkaar.</p>
+<ul><li>Rondes van 25, 40 of alle vragen</li><li>Online en offline op één telefoon</li><li>Je vrienden hebben niets nodig</li></ul>` : `<p>Je krijgt een stelling, bijvoorbeeld <i>Wie zou het eerst een tattoo laten zetten?</i>, en zet je vrienden in de volgorde die jij vindt. Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit. Aan het eind krijgt iedereen een titel.</p>
 <ul><li>Ruim 470 stellingen: leuk, pittig en pikant</li><li>Rondes van 10, 20 of 30, plus eigen stellingen</li><li>Vanaf 3 spelers, ook offline op één telefoon</li></ul>`;
   let h = `<div class="card sbox" role="dialog" aria-modal="true" aria-label="${esc(g.name)}"><div class="shead">${gIcon(t, 64)}<div><h3>${esc(g.name)}</h3>${g.tag ? `<span class="stag">${esc(g.tag)}</span>` : ''}</div></div>${about}`;
   if (APP) {
-    h += `<p class="small">Eenmalig ${esc(priceOf(t))}, geen abonnement. Alleen jij als host hebt het spel nodig: je vrienden doen gratis mee, in de app of via de gedeelde link.</p>
-<button class="btn" data-a="buy" data-g="${t}"${ST.busy ? ' disabled' : ''}>${ST.busy ? 'Even geduld…' : `Koop voor ${esc(priceOf(t))}`}</button>
+    h += `<p class="small">Eenmalig ${esc(priceOf(t))}, geen abonnement. ${t === 'wvo' ? 'Alleen jij als host hebt het nodig: je vrienden doen gratis mee.' : 'Alleen jij als host hebt het spel nodig: je vrienden doen gratis mee, in de app of via de gedeelde link.'}</p>
+<button class="btn" data-a="buy" data-g="${t}"${ST.busy ? ' disabled' : ''}>${ST.busy ? 'Even geduld…' : `${t === 'wvo' ? 'Ontgrendel' : 'Koop'} voor ${esc(priceOf(t))}`}</button>
 <button class="btn alt" data-a="restore"${ST.busy ? ' disabled' : ''}>Aankopen herstellen</button>`;
   } else {
     h += `<p class="small">Dit spel start je in de iPhone-app van Wie van ons?. Start een vriend het spel in de app? Dan kun je hier gewoon meedoen met zijn spelcode, gratis.</p>`;
@@ -1049,17 +1069,17 @@ function rGames() {
   el.innerHTML = Object.keys(GAMES).map(id => {
     const g = GAMES[id], price = !g.product ? 'Gratis' : owns(id) ? 'Gekocht' : APP ? priceOf(id) : 'In de app';
     return `<button class="gtile" data-a="pick" data-g="${id}" aria-pressed="${ST.pick === id}">${gIcon(id, 52)}<span class="gtx"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small></span><span class="gprice${g.product && !owns(id) ? ' paid' : ''}">${esc(price)}</span></button>`;
-  }).join('');
+  }).join('') + (APP && ST.pick === 'wvo' && !owns('wvo') ? `<button class="link gup" data-a="sheet" data-g="wvo">Rondes van 25, 40 of alle vragen? Ontgrendel voor ${esc(priceOf('wvo'))}</button>` : '');
   const nb = document.querySelector('#home [data-a=new]');
   if (nb) nb.textContent = ST.pick === 'wvo' ? 'Nieuw spel starten' : canHost(ST.pick) || !APP ? `${GAMES[ST.pick].name} starten` : `Ontgrendel voor ${priceOf(ST.pick)}`;
   const rs = $('restoreBtn'); if (rs) rs.hidden = !(APP && window.WVO_STORE);
 }
 /* Kleur en naam bovenin passen zich aan het spel aan. */
 function theme(t) {
-  const d = document.documentElement, v = t === 'ov' ? 'ov' : '';
+  const d = document.documentElement, v = t === 'ov' ? 'ov' : '', name = t && GAMES[t] ? GAMES[t].name : 'Wie van ons?';
+  const l = document.querySelector('.logo'); if (l && l.textContent !== name) l.textContent = name;
   if ((d.dataset.game || '') === v) return;
   if (v) d.dataset.game = v; else delete d.dataset.game;
-  const l = document.querySelector('.logo'); if (l) l.textContent = v ? GAMES[v].name : 'Wie van ons?';
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = v === 'ov' ? '#c6ff3d' : '#ffd23f';
 }
 /* Een invoerveld houdt zijn tekst en focus als het scherm opnieuw getekend wordt. */
@@ -1160,7 +1180,7 @@ function ovAdvance(from) {
 }
 function ovSync(key) { if (OVL.key !== key) { OVL.key = key; OVL.order = []; } }
 function ovTap(id, key) { ovSync(key); const i = OVL.order.indexOf(id); if (i >= 0) OVL.order.splice(i, 1); else OVL.order.push(id); render(); }
-/* De volgorde wordt in het spelersbericht gezet, net als de stemmen bij Wie van ons?. Alleen deze ronde wordt bewaard. */
+/* De volgorde wordt in het spelersbericht gezet, net als de stemmen bij Meeste Stemmen. Alleen deze ronde wordt bewaard. */
 function ovSave(pid, g, order) {
   const key = ovKey(g), me = S.players[pid] || { name: S.name, gc: g.created, joined: Date.now(), left: false, votes: {} };
   const rk = {}; Object.entries(me.rk || {}).forEach(([k, v]) => { if (k.startsWith(g.r + '-')) rk[k] = v; });
@@ -1437,7 +1457,8 @@ function staticTexts() {
 <li>Met de strafmodus aan krijgt wie de meeste stemmen krijgt 2 strafpunten (4 als het unaniem is). Stemt iedereen op iemand anders, dan krijgt iedereen met een stem 1 strafpunt.</li>
 <li>Niet op tijd gestemd terwijl de strafmodus aanstaat? Dan gaat het alarm af en krijg je een strafopdracht.</li>
 <li>Aan het eind is er geen winnaar: iedereen krijgt een titel die past bij hoe het spel liep.</li>
-<li>Geen internet, bijvoorbeeld in het vliegtuig? Kies Offline spelen en laat één telefoon rondgaan.</li>`;
+<li>Geen internet, bijvoorbeeld in het vliegtuig? Kies Offline spelen en laat één telefoon rondgaan.</li>
+<li>Rondes van 15 vragen zijn gratis. Rondes van 25, 40 of alle vragen ontgrendel je één keer; alleen de host heeft dat nodig.</li>`;
     if (ov) ov.innerHTML = `<li>Op Volgorde koop je één keer. Alleen de host heeft het nodig: de rest doet gratis mee met de spelcode, in de app of via de gedeelde link.</li>
 <li>Bij elke stelling zet je je vrienden op volgorde: wie het best past eerst.</li>
 <li>Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit.</li>
