@@ -267,6 +267,7 @@ async function createGame() {
   if (!needName()) return;
   const t = ST.pick;
   if (!canHost(t)) { openSheet(t); return; }
+  if (GAMES[t].page) { goPage(t, 'go=new'); return; }
   if (!S.ready) { toast('Nog geen verbinding. Even geduld…'); return; }
   homeButtons(false); setStatus('Spel maken…');
   let code = genCode();
@@ -286,6 +287,7 @@ async function joinGame(raw, resume) {
   const code = String(raw || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
   if (code.length !== 4) { if (!resume) toast('Een spelcode heeft 4 letters'); return; }
   if (!resume && !needName()) return;
+  if (!resume && GAMES[ST.pick].page) { goPage(ST.pick, 'join=' + code); return; }
   if (resume && !$('name').value.trim()) { ls.del('wvo-code'); return; }
   S.name = $('name').value.trim();
   if (!S.ready) { toast('Nog geen verbinding. Even geduld…'); return; }
@@ -764,6 +766,7 @@ function offSave() {
 function offEnter() {
   const t = ST.pick;
   if (!canHost(t)) { openSheet(t); return; }
+  if (GAMES[t].page) { goPage(t, 'go=local'); return; }
   const me = $('name').value.trim();
   O.on = true; O.cfg = offCfg(); O.phase = 'setup';
   if (me && !O.cfg.names.some(n => n.toLowerCase() === me.toLowerCase())) O.cfg.names.unshift(me);
@@ -957,15 +960,17 @@ function rOffQ(g) {
 
 /* ---------- spellen, aankopen en de startpagina ---------- */
 /* Meeste Stemmen is gratis met rondes van 15 vragen; langere rondes (25, 40, alles) ontgrendel je één keer in de app.
-   Extra spellen zoals Op Volgorde koop je ook één keer. Alleen de host heeft een aankoop nodig, de rest doet gratis mee.
+   Extra spellen zoals Op Volgorde en Krabbel koop je ook één keer. Alleen de host heeft een aankoop nodig, de rest doet gratis mee.
+   Krabbel (tekenen en raden) heeft een eigen pagina in de map krabbel/; de startpagina stuurt je daarheen.
    Op de website is Meeste Stemmen helemaal gratis; een betaald spel start je daar niet zelf, maar meedoen met een code kan wel. */
 const GAMES = {
   wvo: { name: 'Meeste Stemmen', sub: 'Stem stiekem op wie het best bij de vraag past', min: 2, full: 'io.github.puria1998.wievanons.meestestemmen', price: '€ 1,99', tag: 'alle rondes' },
-  ov: { name: 'Op Volgorde', sub: 'Zet je vrienden op volgorde, van meest naar minst', min: 3, product: 'io.github.puria1998.wievanons.opvolgorde', price: '€ 1,99', tag: 'geen genade' }
+  ov: { name: 'Op Volgorde', sub: 'Zet je vrienden op volgorde, van meest naar minst', min: 3, product: 'io.github.puria1998.wievanons.opvolgorde', price: '€ 1,99', tag: 'geen genade' },
+  kb: { name: 'Krabbel', sub: 'Teken en raad wat je vrienden krabbelen', min: 2, product: 'io.github.puria1998.wievanons.krabbel', price: '€ 1,99', tag: 'teken of verlies', page: 'krabbel/index.html' }
 };
 const gType = g => (g && g.type === 'ov' ? 'ov' : 'wvo');
 const qCount = g => (gType(g) === 'ov' ? (g.stmts || []).length : g.order.length);
-const ST = { pick: ls.get('wvo-pick') === 'ov' ? 'ov' : 'wvo', owned: new Set(), prices: {}, busy: false, sheet: null };
+const ST = { pick: GAMES[ls.get('wvo-pick')] ? ls.get('wvo-pick') : 'wvo', owned: new Set(), prices: {}, busy: false, sheet: null };
 const prodOf = t => (GAMES[t] ? GAMES[t].product || GAMES[t].full : null);
 const gameOf = product => Object.keys(GAMES).find(k => prodOf(k) === product);
 const owns = t => ST.owned.has(t);
@@ -1039,11 +1044,18 @@ async function restoreBuys() {
   ST.busy = false; rSheet(); rGames(); redrawSetup();
 }
 function openSheet(t) { ST.sheet = t; rSheet(); }
+/* Spellen met een eigen pagina (Krabbel): de startpagina stuurt je erheen, met je naam en wat je wilt doen. */
+function goPage(t, q) {
+  const nm = $('name').value.trim();
+  if (nm) { ls.set('wvo-name', nm); ls.set('krabbel_name', nm); }
+  location.href = GAMES[t].page + (q ? '?' + q : '');
+}
 function rSheet() {
   const el = $('sheet'); if (!el) return;
   const t = ST.sheet, g = GAMES[t];
   if (!g) { el.hidden = true; el.innerHTML = ''; return; }
-  const about = t === 'wvo' ? `<p>Gratis speel je Meeste Stemmen met rondes van 15 vragen. Ontgrendel alle rondes en speel met 25, 40 of alle ${Q.length} vragen achter elkaar.</p>
+  const about = t === 'kb' ? `<p>Om de beurt krijgt iemand een geheim woord en tekent het op de telefoon. De rest ziet de tekening live verschijnen en raadt zo snel mogelijk. Hoe sneller je raadt, hoe meer punten, en wie goed tekent scoort ook.</p>
+<ul><li>Ruim 1000 woorden: Normaal, Pittig en 18+, plus eigen woorden</li><li>Maak je eigen getekende avatar</li><li>Op ieders eigen telefoon of samen op één telefoon</li></ul>` : t === 'wvo' ? `<p>Gratis speel je Meeste Stemmen met rondes van 15 vragen. Ontgrendel alle rondes en speel met 25, 40 of alle ${Q.length} vragen achter elkaar.</p>
 <ul><li>Rondes van 25, 40 of alle vragen</li><li>Online en offline op één telefoon</li><li>Je vrienden hebben niets nodig</li></ul>` : `<p>Je krijgt een stelling, bijvoorbeeld <i>Wie zou het eerst een tattoo laten zetten?</i>, en zet je vrienden in de volgorde die jij vindt. Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit. Aan het eind krijgt iedereen een titel.</p>
 <ul><li>Ruim 470 stellingen: leuk, pittig en pikant</li><li>Rondes van 10, 20 of 30, plus eigen stellingen</li><li>Vanaf 3 spelers, ook offline op één telefoon</li></ul>`;
   let h = `<div class="card sbox" role="dialog" aria-modal="true" aria-label="${esc(g.name)}"><div class="shead">${gIcon(t, 64)}<div><h3>${esc(g.name)}</h3>${g.tag ? `<span class="stag">${esc(g.tag)}</span>` : ''}</div></div>${about}`;
@@ -1059,6 +1071,9 @@ function rSheet() {
   const b = el.querySelector('.btn:not(:disabled)'); if (b) b.focus();
 }
 function gIcon(t, size) {
+  if (t === 'kb') {
+    return `<svg class="gico" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="16" fill="#fff6e6" stroke="#1d1020" stroke-width="3"/><path d="M12 44 C18 30 24 50 31 36 S42 26 47 40" fill="none" stroke="#ef4b2a" stroke-width="5" stroke-linecap="round"/><g transform="rotate(40 44 22)"><rect x="38" y="6" width="12" height="28" rx="3" fill="#ffc531" stroke="#1d1020" stroke-width="2.5"/><path d="M38 34 L44 44 L50 34 Z" fill="#fff6e6" stroke="#1d1020" stroke-width="2.5" stroke-linejoin="round"/><path d="M42.5 41.5 L44 44 L45.5 41.5 Z" fill="#1d1020"/></g></svg>`;
+  }
   if (t === 'ov') {
     return `<svg class="gico" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="16" fill="#c6ff3d" stroke="#1d1020" stroke-width="3"/><g font-family="'Bagel Fat One','Arial Rounded MT Bold',sans-serif" font-size="15" fill="#1d1020"><text x="13" y="24">1</text><text x="13" y="38">2</text><text x="13" y="52">3</text></g><rect x="26" y="13" width="26" height="9" rx="4.5" fill="#ff3d8b" stroke="#1d1020" stroke-width="2.5"/><rect x="26" y="27" width="20" height="9" rx="4.5" fill="#fff" stroke="#1d1020" stroke-width="2.5"/><rect x="26" y="41" width="14" height="9" rx="4.5" fill="#fff" stroke="#1d1020" stroke-width="2.5"/></svg>`;
   }
@@ -1072,6 +1087,7 @@ function rGames() {
   }).join('') + (APP && ST.pick === 'wvo' && !owns('wvo') ? `<button class="link gup" data-a="sheet" data-g="wvo">Rondes van 25, 40 of alle vragen? Ontgrendel voor ${esc(priceOf('wvo'))}</button>` : '');
   const nb = document.querySelector('#home [data-a=new]');
   if (nb) nb.textContent = ST.pick === 'wvo' ? 'Nieuw spel starten' : canHost(ST.pick) || !APP ? `${GAMES[ST.pick].name} starten` : `Ontgrendel voor ${priceOf(ST.pick)}`;
+  if (GAMES[ST.pick].page) homeButtons(true); else if (!S.ready) homeButtons(false);
   const rs = $('restoreBtn'); if (rs) rs.hidden = !(APP && window.WVO_STORE);
 }
 /* Kleur en naam bovenin passen zich aan het spel aan. */
@@ -1459,12 +1475,17 @@ function staticTexts() {
 <li>Aan het eind is er geen winnaar: iedereen krijgt een titel die past bij hoe het spel liep.</li>
 <li>Geen internet, bijvoorbeeld in het vliegtuig? Kies Offline spelen en laat één telefoon rondgaan.</li>
 <li>Rondes van 15 vragen zijn gratis. Rondes van 25, 40 of alle vragen ontgrendel je één keer; alleen de host heeft dat nodig.</li>`;
+    const kb = $('howKb');
+    if (kb) kb.innerHTML = `<li>Krabbel koop je één keer, met alle woordpakketten. Alleen de host heeft het nodig: de rest doet gratis mee met de kamercode, in de app of via de gedeelde link.</li>
+<li>Om de beurt teken je een geheim woord. De rest raadt zo snel mogelijk wat het is.</li>
+<li>Hoe sneller je raadt, hoe meer punten. Wie goed tekent, scoort ook.</li>
+<li>Zonder internet geef je één telefoon door: de rest roept hun gok.</li>`;
     if (ov) ov.innerHTML = `<li>Op Volgorde koop je één keer. Alleen de host heeft het nodig: de rest doet gratis mee met de spelcode, in de app of via de gedeelde link.</li>
 <li>Bij elke stelling zet je je vrienden op volgorde: wie het best past eerst.</li>
 <li>Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit.</li>
 <li>Bedenk ook eigen stellingen. Aan het eind krijgt iedereen een titel.</li>
 <li>Ook Op Volgorde kun je offline spelen op één telefoon.</li>`;
-    if (sm) sm.innerHTML = `Niemand heeft een account nodig. Online spelen loopt via een gratis openbare server; alleen namen, avatars, stemmen en eigen stellingen gaan daarheen, en die worden na twee dagen gewist. Aankopen lopen via Apple. ${link}`;
+    if (sm) sm.innerHTML = `Niemand heeft een account nodig. Online spelen loopt via een gratis openbare server; alleen namen, avatars, stemmen en eigen stellingen gaan daarheen, en die worden na twee dagen gewist. Bij Krabbel gaan namen, avatars, tekeningen en gokken rechtstreeks naar de andere spelers; een gratis verbindingsdienst (PeerJS) brengt de telefoons met elkaar in contact. Aankopen lopen via Apple. ${link}`;
     const big = document.querySelector('#atten .atten-big'); if (big) big.textContent = 'TE LAAT!';
     const gl = document.querySelector('#atten .glass'); if (gl) gl.remove();
     const b = document.querySelector('#atten [data-a=attendone]'); if (b) b.textContent = 'Opdracht gedaan';
