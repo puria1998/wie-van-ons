@@ -1,7 +1,9 @@
-/* Maakt het screenshot van het koopscherm van Op Volgorde voor Apple's controleurs.
-   Opent het spel (index.html uit de hoofdmap) in Chrome zonder venster, in app-modus, kiest Op Volgorde,
-   tikt op "Ontgrendel" en fotografeert het koopscherm (1290 x 2796, iPhone-formaat).
-   Gebruikt door asc.mjs. Los proberen: node review-shot.mjs koopscherm.png */
+/* Maakt het screenshot van een koopscherm voor Apple's controleurs.
+   Opent het spel (index.html uit de hoofdmap) in Chrome zonder venster, in app-modus, en fotografeert
+   het koopscherm (1290 x 2796, iPhone-formaat):
+   - 'ov':  Op Volgorde kiezen en op "Ontgrendel" tikken;
+   - 'wvo': Meeste Stemmen, offline spelen, en bij Aantal vragen op 25 tikken (alle rondes ontgrendelen).
+   Gebruikt door asc.mjs. Los proberen: node review-shot.mjs wvo koopscherm.png */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -16,7 +18,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
   '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2' };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-export async function reviewShot() {
+export async function reviewShot(kind = 'ov') {
   const chrome = CHROMES.find(p => fs.existsSync(p));
   if (!chrome) throw new Error('Chrome niet gevonden');
   const server = http.createServer((req, res) => {
@@ -61,12 +63,19 @@ export async function reviewShot() {
     await s('Page.addScriptToEvaluateOnNewDocument', { source: `window.WVO_APP = 1;
       window.WVO_STORE = { products: ids => Promise.resolve(ids.map(id => ({ id, price: '€ 1,99' }))), owned: () => Promise.resolve([]),
         buy: () => new Promise(() => {}), restore: () => Promise.resolve([]) };
-      try { localStorage.setItem('wvo-pick', 'ov'); } catch (e) {}` });
+      try { localStorage.setItem('wvo-pick', ${JSON.stringify(kind === 'wvo' ? 'wvo' : 'ov')}); localStorage.removeItem('wvo-off'); } catch (e) {}` });
     await s('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/index.html` });
     if (!(await until(`!!document.querySelector('#games .gtile')`, 60))) throw new Error('het spel laadde niet');
     await until(`!document.querySelector('#home [data-a=new]').disabled`, 40);
-    await js(`(async () => { await document.fonts.ready; document.getElementById('name').value = 'Sanne';
-      const b = document.querySelector('#home [data-a=new]'); b.disabled = false; b.click(); })()`);
+    if (kind === 'wvo') {
+      await js(`(async () => { await document.fonts.ready; document.getElementById('name').value = 'Sanne';
+        document.querySelector('#home [data-a=offline]').click(); })()`);
+      if (!(await until(`!!document.querySelector('#lobbyBox [data-a=count][data-v="25"]')`, 20))) throw new Error('het instellingenscherm ging niet open');
+      await js(`document.querySelector('#lobbyBox [data-a=count][data-v="25"]').click()`);
+    } else {
+      await js(`(async () => { await document.fonts.ready; document.getElementById('name').value = 'Sanne';
+        const b = document.querySelector('#home [data-a=new]'); b.disabled = false; b.click(); })()`);
+    }
     if (!(await until(`!document.getElementById('sheet').hidden`, 20))) throw new Error('het koopscherm ging niet open');
     await wait(900);
     await js(`document.activeElement && document.activeElement.blur && document.activeElement.blur()`);
@@ -82,7 +91,8 @@ export async function reviewShot() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const out = process.argv[2] || 'koopscherm.png';
-  fs.writeFileSync(out, await reviewShot());
+  const kind = process.argv[2] === 'wvo' ? 'wvo' : 'ov';
+  const out = process.argv[3] || `koopscherm-${kind}.png`;
+  fs.writeFileSync(out, await reviewShot(kind));
   console.log(`Opgeslagen: ${out}`);
 }

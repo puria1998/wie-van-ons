@@ -6,13 +6,13 @@ Kopieer deze teksten naar App Store Connect. Tussen haakjes staat het maximum aa
 
 | Veld | Invullen |
 |---|---|
-| Naam (30) | Wie van ons? |
+| Naam (30) | Wie van ons? Vriendenspel ("Wie van ons?" was al bezet; op het beginscherm heet de app gewoon Wie van ons?) |
 | Subtitel (30) | Partyspellen over elkaar |
 | Primaire taal | Nederlands |
 | Bundel-ID | io.github.puria1998.wievanons |
 | SKU | wievanons |
 | Categorie | Games → Casual en Trivia. Tweede categorie: Entertainment |
-| Prijs | Gratis, met één in-app-aankoop: het extra spel Op Volgorde (€ 1,99) |
+| Prijs | Gratis, met twee in-app-aankopen: alle rondes van Meeste Stemmen (€ 1,99) en het extra spel Op Volgorde (€ 1,99) |
 | Landen | Nederland en België (de app is alleen in het Nederlands) |
 | Privacybeleid-URL | https://puria1998.github.io/wie-van-ons/privacy.html |
 | Support-URL | https://puria1998.github.io/wie-van-ons/support.html |
@@ -21,7 +21,7 @@ Kopieer deze teksten naar App Store Connect. Tussen haakjes staat het maximum aa
 
 ## Promotietekst (170)
 
-Stem stiekem op wie het best bij de vraag past, of zet je vrienden op volgorde in het extra spel Op Volgorde. Eigen avatar, titels voor iedereen en ook offline.
+Stem stiekem op wie het best past in Meeste Stemmen, of zet je vrienden op volgorde in Op Volgorde. Eigen avatar, titels voor iedereen en ook offline.
 
 ## Trefwoorden (100)
 
@@ -31,7 +31,10 @@ partyspel,groepsspel,vrienden,wie is het meest,stemmen,feestspel,vragenspel,op v
 
 Wie van ons heeft de grootste neus? Wie ghost mensen het vaakst? En wie wordt het eerst miljonair?
 
-Wie van ons? is het partyspel waarin je stiekem stemt op wie het best bij de vraag past. Iedereen speelt op z'n eigen telefoon en doet mee met een spelcode van vier letters. Geen account, geen gedoe.
+Wie van ons? is een app met partyspellen over elkaar. Iedereen speelt op z'n eigen telefoon en doet mee met een spelcode van vier letters. Geen account, geen gedoe.
+
+MEESTE STEMMEN (gratis)
+In Meeste Stemmen stem je stiekem op wie het best bij de vraag past.
 
 HOE HET WERKT
 • Eén iemand start een spel en deelt de code.
@@ -41,6 +44,7 @@ HOE HET WERKT
 
 WAT ER IN ZIT
 • 535 vragen in 16 categorieën, van Looks & lijf tot Wat als… en Op reis
+• Gratis rondes van 15 vragen. Rondes van 25, 40 of alle vragen ontgrendel je met één in-app-aankoop (eenmalig € 1,99)
 • Vragen komen niet terug zolang er nog nieuwe zijn, ook niet in het volgende potje
 • Maak je eigen avatar: kleur, haar, ogen, neus, mond en blosjes
 • Strafmodus: wie de meeste stemmen krijgt, krijgt strafpunten, en wie te laat stemt krijgt een onschuldige strafopdracht
@@ -74,6 +78,8 @@ Online play: enter a name, tap "Nieuw spel starten" and share the 4-letter code.
 
 Single-device test: tap "Offline spelen op één telefoon", add two or more names, tap "Start het spel" and pass the device around.
 
+In-app purchase "Meeste Stemmen: alle rondes" (non-consumable): the free game "Meeste Stemmen" (Dutch for "Most Votes") has rounds of 15 questions. This purchase unlocks rounds of 25, 40 or all questions. On the start screen keep "Meeste Stemmen" selected and tap "Rondes van 25, 40 of alle vragen? Ontgrendel voor € 1,99", or tap 25 at "Aantal vragen" in the game settings. Only the host needs it.
+
 In-app purchase "Op Volgorde" (non-consumable): on the start screen, tap the "Op Volgorde" tile, then "Ontgrendel voor € 1,99" and buy it with a sandbox account. Only the host needs it; other players join free (in the app or the website). The game needs 3 players: to test alone after buying, keep "Op Volgorde" selected, tap "Offline spelen op één telefoon", add three names and start. "Aankopen herstellen" (on the start screen and in the purchase screen) restores the purchase.
 
 The optional "Strafmodus" (penalty mode) gives penalty points and harmless tasks, for example 10 squats or an animal sound. There is no alcohol use in the app. The 18+ question category ("Ondeugend 18+") is switched off by default and can be switched on by the host.
@@ -102,23 +108,21 @@ Beantwoord de vragenlijst eerlijk. Dit is een redelijke invulling:
 - Aankopen: niet aanvinken. Apple handelt de betaling af en de app stuurt daar zelf niets over naar een server.
 - Verder niets: geen identificatiecodes voor advertenties, geen locatie, geen analysegegevens.
 
-## In-app-aankoop Op Volgorde
+## In-app-aankopen
 
-De workflow maakt deze aankoop zelf aan in App Store Connect bij een run met "Uploaden" (zie README.md). Ter controle, of als je hem met de hand aanmaakt:
+De workflow maakt beide aankopen zelf aan in App Store Connect bij een run met "Uploaden" (zie README.md), met prijs, landen, teksten en een screenshot van het koopscherm (via `review-shot.mjs`). Ter controle, of als je ze met de hand aanmaakt:
 
-| Veld | Invullen |
-|---|---|
-| Type | Niet-verbruikbaar |
-| Referentienaam | Op Volgorde |
-| Product-ID | io.github.puria1998.wievanons.opvolgorde (precies zo, de app zoekt hierop) |
-| Prijs | € 1,99 (Nederland als basisland) |
-| Beschikbaarheid | Alle landen |
-| Weergavenaam (NL) | Op Volgorde |
-| Beschrijving (NL) | Extra spel: zet je vrienden op volgorde. |
-| Review-screenshot | Maakt en uploadt de workflow zelf (het koopscherm, via `review-shot.mjs`). Met de hand: gebruik iap-review.png |
-| Notitie voor review | Staat in de Notes hierboven |
+| Veld | Op Volgorde | Meeste Stemmen: alle rondes |
+|---|---|---|
+| Type | Niet-verbruikbaar | Niet-verbruikbaar |
+| Referentienaam | Op Volgorde | Meeste Stemmen alle rondes |
+| Product-ID (precies zo, de app zoekt hierop) | io.github.puria1998.wievanons.opvolgorde | io.github.puria1998.wievanons.meestestemmen |
+| Prijs | € 1,99 (Nederland als basisland) | € 1,99 (Nederland als basisland) |
+| Beschikbaarheid | Alle landen | Alle landen |
+| Weergavenaam (NL) | Op Volgorde | Meeste Stemmen: alle rondes |
+| Beschrijving (NL) | Extra spel: zet je vrienden op volgorde. | Rondes van 25, 40 of alle vragen. |
 
-Belangrijk: de eerste aankoop stuur je samen met een app-versie in. Kies op de versiepagina bij "In-app-aankopen en abonnementen" de aankoop Op Volgorde voordat je op "Ter beoordeling indienen" klikt.
+Belangrijk: de eerste aankopen stuur je samen met een app-versie in. Kies op de versiepagina bij "In-app-aankopen en abonnementen" beide aankopen voordat je op "Ter beoordeling indienen" klikt.
 
 ## Exportregels voor versleuteling
 
@@ -126,4 +130,4 @@ Al geregeld in de app (ITSAppUsesNonExemptEncryption = NO). App Store Connect st
 
 ## Screenshots
 
-Acht screenshots van 1320 × 2868 (iPhone 6,9 inch), in deze volgorde: 1-vraag t/m 6-offline (Wie van ons?) en 7-volgorde en 8-groep (Op Volgorde, met de vermelding dat het los te koop is, zoals Apple vraagt). Upload ze bij "iPhone 6,9-inch-scherm". Kleinere iPhones gebruiken dezelfde screenshots automatisch. Een iPad-versie is er niet: de app is alleen voor iPhone.
+Acht screenshots van 1320 × 2868 (iPhone 6,9 inch), in deze volgorde: 1-vraag t/m 6-offline (Meeste Stemmen; de instellingen tonen de slotjes op 25, 40 en Alles) en 7-volgorde en 8-groep (Op Volgorde, met de vermelding dat het los te koop is, zoals Apple vraagt). Upload ze bij "iPhone 6,9-inch-scherm". Kleinere iPhones gebruiken dezelfde screenshots automatisch. Een iPad-versie is er niet: de app is alleen voor iPhone.

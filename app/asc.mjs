@@ -2,7 +2,8 @@
    - registreert de bundel-ID als die nog niet bestaat;
    - kijkt of de app al is aangemaakt in App Store Connect (dat moet je één keer zelf doen);
    - kiest het volgende buildnummer en zoekt de team-ID op;
-   - maakt de aankoop "Op Volgorde" (eenmalig, € 1,99) aan met naam, prijs, landen en review-screenshot.
+   - maakt de aankopen aan (Op Volgorde en alle rondes van Meeste Stemmen, elk eenmalig € 1,99),
+     met naam, prijs, landen en review-screenshot.
      Lukt een stap daarvan niet, dan meldt hij wat je zelf moet doen, maar de build gaat gewoon door.
    Schrijft BUILD_NUMBER en TEAM_ID naar $GITHUB_ENV. */
 import crypto from 'node:crypto';
@@ -78,7 +79,17 @@ const IAPS = [{
     { locale: 'en-US', name: 'Op Volgorde', description: 'Bonus game: rank your friends.' }
   ],
   reviewNote: 'Unlocks the party game "Op Volgorde" (Dutch for "In Order"). Tap the "Op Volgorde" tile on the start screen, then "Ontgrendel voor € 1,99". After buying, "Op Volgorde starten" creates a game; only the host needs the purchase, friends join for free. To test alone: buy it, then tap "Offline spelen op één telefoon" and add three names. "Aankopen herstellen" restores the purchase.',
-  screenshot: 'review-shot.mjs'
+  shot: 'ov'
+}, {
+  productId: 'io.github.puria1998.wievanons.meestestemmen',
+  name: 'Meeste Stemmen alle rondes',
+  price: '1.99', territory: 'NLD',
+  locales: [
+    { locale: 'nl-NL', name: 'Meeste Stemmen: alle rondes', description: 'Rondes van 25, 40 of alle vragen.' },
+    { locale: 'en-US', name: 'Meeste Stemmen: all rounds', description: 'Rounds of 25, 40 or all questions.' }
+  ],
+  reviewNote: 'Unlocks longer rounds in the free game "Meeste Stemmen" (Dutch for "Most Votes"). Without it, rounds have 15 questions; with it, the host can choose 25, 40 or all questions. To see it: keep "Meeste Stemmen" selected on the start screen and tap "Rondes van 25, 40 of alle vragen? Ontgrendel voor € 1,99", or tap "Offline spelen op één telefoon" and tap 25 at "Aantal vragen". Only the host needs it; friends join for free. "Aankopen herstellen" restores the purchase.',
+  shot: 'wvo'
 }];
 async function setupIap(app, cfg) {
   const warn = m => console.log(`::warning::${m}`);
@@ -162,9 +173,9 @@ async function setupIap(app, cfg) {
   /* 5. screenshot voor Apple's controleurs */
   await step('review-screenshot', async () => {
     try { const r = await soft('GET', `/v2/inAppPurchases/${id}/appStoreReviewScreenshot`); if (r.data) return; } catch (e) { if (e.status !== 404) throw e; }
-    const { reviewShot } = await import('./' + cfg.screenshot);
-    const bytes = await reviewShot();
-    const fileName = 'op-volgorde-review.png';
+    const { reviewShot } = await import('./review-shot.mjs');
+    const bytes = await reviewShot(cfg.shot);
+    const fileName = `review-${cfg.shot}.png`;
     const res = (await soft('POST', '/v1/inAppPurchaseAppStoreReviewScreenshots', { data: { type: 'inAppPurchaseAppStoreReviewScreenshots',
       attributes: { fileName, fileSize: bytes.length }, relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id } } } } })).data;
     for (const op of res.attributes.uploadOperations || []) {
@@ -178,4 +189,4 @@ async function setupIap(app, cfg) {
   });
 }
 for (const cfg of IAPS) await setupIap(app, cfg);
-console.log('Let op: de eerste aankoop stuur je samen met een app-versie in (App Store Connect → versie → In-app-aankopen → kies Op Volgorde). Kopen werkt pas als de overeenkomst voor betaalde apps actief is.');
+console.log('Let op: de eerste aankopen stuur je samen met een app-versie in (App Store Connect → versie → In-app-aankopen → kies Op Volgorde en Meeste Stemmen: alle rondes). Kopen werkt pas als de overeenkomst voor betaalde apps actief is.');

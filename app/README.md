@@ -2,7 +2,11 @@
 
 Dit is de App Store-versie van de website. GitHub bouwt de app op een Mac in de cloud, dus zelf heb je geen Mac nodig.
 
-De app heeft twee spellen: **Wie van ons?** (gratis) en **Op Volgorde** (eenmalige in-app-aankoop van € 1,99). Alleen wie een spel start (de host) heeft Op Volgorde nodig; de rest doet gratis mee, in de app of via de website. Op de website kun je Op Volgorde niet zelf starten, wel meedoen.
+De app heet **Wie van ons?** (in de App Store: Wie van ons? Vriendenspel) en heeft twee spellen:
+- **Meeste Stemmen**: gratis met rondes van 15 vragen. Rondes van 25, 40 of alle vragen zijn een eenmalige in-app-aankoop van € 1,99.
+- **Op Volgorde**: eenmalige in-app-aankoop van € 1,99.
+
+Alleen wie een spel start (de host) heeft een aankoop nodig; de rest doet gratis mee, in de app of via de website. Op de website is Meeste Stemmen helemaal gratis (ook de lange rondes); Op Volgorde kun je daar niet zelf starten, wel meedoen.
 
 Verschillen met de website:
 - Strafmodus (strafpunten en onschuldige opdrachten) in plaats van het drankspel. Apple weigert drankspel-apps.
@@ -16,7 +20,7 @@ Verschillen met de website:
 |---|---|
 | `build.mjs` | Zet de website in de app, maakt het Xcode-project, het icoon en het opstartscherm |
 | `native.js` | Koppelt trillen, delen en aankopen (StoreKit, via @capgo/native-purchases) aan iOS |
-| `asc.mjs` | Controleert App Store Connect vóór het uploaden, kiest het buildnummer en maakt de aankoop Op Volgorde aan |
+| `asc.mjs` | Controleert App Store Connect vóór het uploaden, kiest het buildnummer en maakt de aankopen aan |
 | `review-shot.mjs` | Maakt in Chrome een screenshot van het koopscherm voor Apple; `asc.mjs` uploadt het |
 | `STORE.md` | Alle teksten en antwoorden voor App Store Connect |
 | `../.github/workflows/ios.yml` | De bouwstraat |
@@ -38,9 +42,9 @@ Verschillen met de website:
 
 6. **App aanmaken in App Store Connect.** Apps → + → Nieuwe app: platform iOS, naam "Wie van ons?", taal Nederlands, bundel-ID `io.github.puria1998.wievanons`, SKU `wievanons`, volledige toegang.
 
-7. **Tweede run.** Start de workflow opnieuw. Hij maakt nu ook de aankoop Op Volgorde aan (naam, beschrijving, prijs € 1,99, alle landen en het screenshot voor Apple). Lukt een stap daarvan niet, dan staat er een gele waarschuwing bij de run met wat je zelf moet invullen; de build gaat gewoon door. Na ongeveer 10 minuten staat de build in App Store Connect onder TestFlight. Apple controleert hem eerst even; dat duurt 5 tot 30 minuten. Daarna kun je hem via TestFlight op je eigen iPhone zetten. Kopen in TestFlight is gratis (proefomgeving).
+7. **Tweede run.** Start de workflow opnieuw. Hij maakt nu ook de aankopen aan (naam, beschrijving, prijs € 1,99, alle landen en het screenshot voor Apple). Lukt een stap daarvan niet, dan staat er een gele waarschuwing bij de run met wat je zelf moet invullen; de build gaat gewoon door. Na ongeveer 10 minuten staat de build in App Store Connect onder TestFlight. Apple controleert hem eerst even; dat duurt 5 tot 30 minuten. Daarna kun je hem via TestFlight op je eigen iPhone zetten. Kopen in TestFlight is gratis (proefomgeving).
 
-8. **Productpagina invullen.** Neem de teksten, URL's, leeftijdsvragen en privacyantwoorden over uit `STORE.md`, upload de screenshots en kies de build. Voeg bij "In-app-aankopen en abonnementen" de aankoop Op Volgorde toe aan deze versie: de eerste aankoop moet samen met de app worden ingestuurd.
+8. **Productpagina invullen.** Neem de teksten, URL's, leeftijdsvragen en privacyantwoorden over uit `STORE.md`, upload de screenshots en kies de build. Voeg bij "In-app-aankopen en abonnementen" beide aankopen toe aan deze versie: de eerste aankopen moeten samen met de app worden ingestuurd.
 
 9. **Insturen.** Klik op "Ter beoordeling indienen". Apple beoordeelt de app meestal binnen een paar dagen.
 
