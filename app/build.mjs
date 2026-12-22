@@ -1,9 +1,10 @@
-/* Maakt de iPhone-app van Wie van ons? klaar om te bouwen.
+/* Maakt de app van Wie van ons? klaar om te bouwen, voor iPhone of Android.
    1. Zet de website (index.html, game.js, questions.js en de map krabbel/) in www/, met lettertypes en de
       verbindingsbibliotheken erin, zodat de app ook zonder internet opent.
-   2. Maakt of werkt het Xcode-project bij (Capacitor).
-   3. Zet naam, versie, alleen-iPhone, staand scherm, icoon en opstartscherm goed.
-   Gebruik: node build.mjs   (BUILD_NUMBER=12 node build.mjs zet het buildnummer) */
+   2. Maakt of werkt het Xcode- of Android-project bij (Capacitor).
+   3. Zet naam, versie, staand scherm, icoon en opstartscherm goed.
+   Gebruik: node build.mjs           iPhone (BUILD_NUMBER=12 zet het buildnummer)
+            node build.mjs android   Android (BUILD_NUMBER is dan de versionCode) */
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -16,6 +17,9 @@ const www = path.join(here, 'www');
 const nm = p => path.join(here, 'node_modules', p);
 const pkg = JSON.parse(fs.readFileSync(path.join(here, 'package.json'), 'utf8'));
 const must = (ok, msg) => { if (!ok) throw new Error(msg); };
+const platform = (process.argv[2] || 'ios').toLowerCase();
+must(['ios', 'android'].includes(platform), 'gebruik: node build.mjs [ios|android]');
+const build = String(process.env.BUILD_NUMBER || '1').replace(/\D/g, '') || '1';
 
 /* ---------- 1. webbestanden ---------- */
 fs.rmSync(www, { recursive: true, force: true });
@@ -80,43 +84,25 @@ for (const [family, weight, base] of fonts) {
   }
 }
 fs.writeFileSync(path.join(www, 'fonts.css'), css);
+
+/* Android: andere woorden voor de winkel, en de ruimte voor status- en navigatiebalk komt uit de variabelen
+   die Capacitor op Android zet (--safe-area-inset-*). Op de iPhone blijft env() gewoon werken. */
+if (platform === 'android') {
+  const words = [['iPhone-app', 'app'], ['Apple-account', 'Google-account'], ['Aankopen lopen via Apple.', 'Aankopen lopen via Google Play.']];
+  for (const f of ['index.html', 'game.js', 'krabbel/index.html']) {
+    const p = path.join(www, f);
+    let t = fs.readFileSync(p, 'utf8');
+    for (const [a, b] of words) t = t.split(a).join(b);
+    t = t.replace(/env\(safe-area-inset-(top|right|bottom|left)(,[^()]*)?\)/g, 'var(--safe-area-inset-$1,env(safe-area-inset-$1$2))');
+    must(!/iPhone|Apple/.test(t.replace(/\/\*[\s\S]*?\*\//g, '')), `${f} noemt nog iPhone of Apple`);
+    fs.writeFileSync(p, t);
+  }
+}
 console.log('www klaar:', fs.readdirSync(www).join(', '));
 
-/* ---------- 2. Xcode-project ---------- */
 const run = cmd => execSync(cmd, { cwd: here, stdio: 'inherit' });
-if (!fs.existsSync(path.join(here, 'ios/App/App.xcodeproj'))) run('npx cap add ios');
-else run('npx cap sync ios');
 
-/* ---------- 3. instellingen ---------- */
-const app = path.join(here, 'ios/App/App');
-const edit = (file, fn) => { const p = path.join(app, file); const a = fs.readFileSync(p, 'utf8'); const b = fn(a); fs.writeFileSync(p, b); };
-const plistSet = (xml, key, valueXml) => {
-  const re = new RegExp(`(<key>${key}</key>\\s*)(<string>[^<]*</string>|<true/>|<false/>|<array>[\\s\\S]*?</array>)`);
-  if (re.test(xml)) return xml.replace(re, `$1${valueXml}`);
-  const end = xml.lastIndexOf('</dict>');
-  return xml.slice(0, end) + `\t<key>${key}</key>\n\t${valueXml}\n` + xml.slice(end);
-};
-edit('Info.plist', x => {
-  x = plistSet(x, 'CFBundleDisplayName', '<string>Wie van ons?</string>');
-  x = plistSet(x, 'CFBundleDevelopmentRegion', '<string>nl</string>');
-  x = plistSet(x, 'ITSAppUsesNonExemptEncryption', '<false/>');
-  x = plistSet(x, 'UIRequiredDeviceCapabilities', '<array>\n\t\t<string>arm64</string>\n\t</array>');
-  x = plistSet(x, 'UISupportedInterfaceOrientations', '<array>\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t</array>');
-  x = plistSet(x, 'UIRequiresFullScreen', '<true/>');
-  /* Krabbel: "Bewaar of deel tekening" kan de tekening in Foto's zetten. Zonder deze tekst stopt de app dan. */
-  x = plistSet(x, 'NSPhotoLibraryAddUsageDescription', "<string>Wie van ons? bewaart je Krabbel-tekening in Foto's als je daarom vraagt.</string>");
-  return x;
-});
-const build = String(process.env.BUILD_NUMBER || '1').replace(/\D/g, '') || '1';
-edit('../App.xcodeproj/project.pbxproj', x => x
-  .replace(/TARGETED_DEVICE_FAMILY = "[^"]*";/g, 'TARGETED_DEVICE_FAMILY = 1;')
-  .replace(/MARKETING_VERSION = [^;]*;/g, `MARKETING_VERSION = ${pkg.version};`)
-  .replace(/CURRENT_PROJECT_VERSION = [^;]*;/g, `CURRENT_PROJECT_VERSION = ${build};`));
-edit('AppDelegate.swift', x => x.includes('isIdleTimerDisabled') ? x : x.replace(
-  '// Override point for customization after application launch.',
-  '// Override point for customization after application launch.\n        // Tijdens een spel moet het scherm aan blijven.\n        application.isIdleTimerDisabled = true'));
-
-/* ---------- 4. icoon en opstartscherm ---------- */
+/* ---------- icoon en opstartscherm: tekenwerk ---------- */
 const faceInner = new Function(game.slice(0, game.indexOf('\n{\n')) + '\nreturn faceInner;')();
 const hero = { nose: 2, eyes: 1, mouth: 3, hair: 1, col: '#74c0fc', cheeks: 1 };
 /* In de gezichten staat soms twee keer stroke-width in één tag; browsers nemen de laatste, de tekenaar hier wil er één. */
@@ -125,16 +111,17 @@ const dedupe = svg => svg.replace(/<[a-z]+\b[^>]*>/g, tag => {
   return tag.replace(/\s[a-z-]+="[^"]*"/g, '').replace(/^(<[a-z]+)/, '$1' + parts.map(m => m[0]).join(''));
 });
 const face = (cx, cy, size) => { const s = size / 48; return `<svg x="${cx - 32 * s}" y="${cy - 34 * s}" width="${64 * s}" height="${64 * s}" viewBox="0 0 64 64">${dedupe(faceInner('icon', hero))}</svg>`; };
-const art = (W, H, faceSize, withMarks) => {
+/* layer: 'bg' alleen de gele achtergrond met lichtbundel, 'fg' alleen het gezicht en de streepjes (doorzichtig), anders alles. */
+const art = (W, H, faceSize, withMarks, layer) => {
   const cx = W / 2, cy = H / 2 + faceSize * 0.08, r = faceSize / 2;
   const mk = withMarks ? (() => {
     const y1 = cy - r * 1.42, y2 = cy - r * 1.18, w = r * 0.075;
     return `<g stroke="#1d1020" stroke-width="${w}" stroke-linecap="round"><path d="M${cx} ${y1 - r * 0.06} V${y2 - r * 0.02}"/><path d="M${cx - r * 0.62} ${y1 + r * 0.16} l${r * 0.17} ${r * 0.17}"/><path d="M${cx + r * 0.62} ${y1 + r * 0.16} l${-r * 0.17} ${r * 0.17}"/></g>`;
   })() : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-<rect width="${W}" height="${H}" fill="#ffd23f"/>
-<polygon points="${cx - W * 0.16},0 ${cx + W * 0.16},0 ${cx + W * 0.46},${H} ${cx - W * 0.46},${H}" fill="#fff" opacity=".4"/>
-${mk}${face(cx, cy, faceSize)}</svg>`;
+${layer === 'fg' ? '' : `<rect width="${W}" height="${H}" fill="#ffd23f"/>
+<polygon points="${cx - W * 0.16},0 ${cx + W * 0.16},0 ${cx + W * 0.46},${H} ${cx - W * 0.46},${H}" fill="#fff" opacity=".4"/>`}
+${layer === 'bg' ? '' : mk + face(cx, cy, faceSize)}</svg>`;
 };
 /* PNG zonder doorzichtigheid (Apple weigert een app-icoon met alfakanaal). */
 const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -154,9 +141,46 @@ const pngRGB = (svg, W, H) => {
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 2;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 };
-const iconSvg = art(1024, 1024, 640, true);
-fs.writeFileSync(path.join(here, 'icon.svg'), iconSvg);
-fs.writeFileSync(path.join(app, 'Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'), pngRGB(iconSvg, 1024, 1024));
-const splash = pngRGB(art(2732, 2732, 520, true), 2732, 2732);
-for (const f of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) fs.writeFileSync(path.join(app, 'Assets.xcassets/Splash.imageset', f), splash);
-console.log(`iOS-project klaar: versie ${pkg.version}, build ${build}, bundel-ID ${JSON.parse(fs.readFileSync(path.join(here, 'capacitor.config.json'), 'utf8')).appId}`);
+if (platform === 'ios') {
+  /* ---------- 2. Xcode-project ---------- */
+  if (!fs.existsSync(path.join(here, 'ios/App/App.xcodeproj'))) run('npx cap add ios');
+  else run('npx cap sync ios');
+
+  /* ---------- 3. instellingen ---------- */
+  const app = path.join(here, 'ios/App/App');
+  const edit = (file, fn) => { const p = path.join(app, file); const a = fs.readFileSync(p, 'utf8'); const b = fn(a); fs.writeFileSync(p, b); };
+  const plistSet = (xml, key, valueXml) => {
+    const re = new RegExp(`(<key>${key}</key>\\s*)(<string>[^<]*</string>|<true/>|<false/>|<array>[\\s\\S]*?</array>)`);
+    if (re.test(xml)) return xml.replace(re, `$1${valueXml}`);
+    const end = xml.lastIndexOf('</dict>');
+    return xml.slice(0, end) + `\t<key>${key}</key>\n\t${valueXml}\n` + xml.slice(end);
+  };
+  edit('Info.plist', x => {
+    x = plistSet(x, 'CFBundleDisplayName', '<string>Wie van ons?</string>');
+    x = plistSet(x, 'CFBundleDevelopmentRegion', '<string>nl</string>');
+    x = plistSet(x, 'ITSAppUsesNonExemptEncryption', '<false/>');
+    x = plistSet(x, 'UIRequiredDeviceCapabilities', '<array>\n\t\t<string>arm64</string>\n\t</array>');
+    x = plistSet(x, 'UISupportedInterfaceOrientations', '<array>\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t</array>');
+    x = plistSet(x, 'UIRequiresFullScreen', '<true/>');
+    /* Krabbel: "Bewaar of deel tekening" kan de tekening in Foto's zetten. Zonder deze tekst stopt de app dan. */
+    x = plistSet(x, 'NSPhotoLibraryAddUsageDescription', "<string>Wie van ons? bewaart je Krabbel-tekening in Foto's als je daarom vraagt.</string>");
+    return x;
+  });
+  edit('../App.xcodeproj/project.pbxproj', x => x
+    .replace(/TARGETED_DEVICE_FAMILY = "[^"]*";/g, 'TARGETED_DEVICE_FAMILY = 1;')
+    .replace(/MARKETING_VERSION = [^;]*;/g, `MARKETING_VERSION = ${pkg.version};`)
+    .replace(/CURRENT_PROJECT_VERSION = [^;]*;/g, `CURRENT_PROJECT_VERSION = ${build};`));
+  edit('AppDelegate.swift', x => x.includes('isIdleTimerDisabled') ? x : x.replace(
+    '// Override point for customization after application launch.',
+    '// Override point for customization after application launch.\n        // Tijdens een spel moet het scherm aan blijven.\n        application.isIdleTimerDisabled = true'));
+
+  /* ---------- 4. icoon en opstartscherm ---------- */
+  const iconSvg = art(1024, 1024, 640, true);
+  fs.writeFileSync(path.join(here, 'icon.svg'), iconSvg);
+  fs.writeFileSync(path.join(app, 'Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'), pngRGB(iconSvg, 1024, 1024));
+  const splash = pngRGB(art(2732, 2732, 520, true), 2732, 2732);
+  for (const f of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) fs.writeFileSync(path.join(app, 'Assets.xcassets/Splash.imageset', f), splash);
+  console.log(`iOS-project klaar: versie ${pkg.version}, build ${build}, bundel-ID ${JSON.parse(fs.readFileSync(path.join(here, 'capacitor.config.json'), 'utf8')).appId}`);
+}
+
+if (platform === 'android') await import('./build-android.mjs').then(m => m.default({ here, www, pkg, build, run, must, art, pngRGB, Resvg }));
