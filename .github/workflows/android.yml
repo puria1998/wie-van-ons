@@ -1,0 +1,208 @@
+# Bouwt de Android-app van Wie van ons? op een Linux-machine van GitHub.
+# - Maakt een ondertekende app-bundel (.aab, voor Google Play) en een .apk (om direct op een telefoon te zetten).
+# - Zet beide bij de release "android": https://github.com/<eigenaar>/<repo>/releases/tag/android
+# - Start de app in een Android-emulator en bewaart screenshots (branch android-shots).
+# - Als het geheim PLAY_SERVICE_ACCOUNT_JSON bestaat en je "Naar Google Play" kiest: uploaden naar Google Play.
+#
+# Uploadsleutel: de eerste run maakt er een, versleutelt hem met een wachtwoord dat is afgeleid van het
+# geheim ASC_KEY_P8 (dat al bestaat), en bewaart alleen de versleutelde versie in de branch android-key.
+# Volgende runs pakken hem daar uit. Zie app/ANDROID.md.
+name: Android-app
+
+on:
+  workflow_dispatch:
+    inputs:
+      play_track:
+        description: 'Naar Google Play (alleen met PLAY_SERVICE_ACCOUNT_JSON): niet, internal of alpha (gesloten test)'
+        type: choice
+        options: [niet, internal, alpha]
+        default: niet
+  push:
+    branches: [main]
+    paths: ['app/**', 'index.html', 'game.js', 'questions.js', 'krabbel/**', '.github/workflows/android.yml']
+
+concurrency:
+  group: android-app
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    env:
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      BUILD_NUMBER: ${{ github.run_number }}
+    outputs:
+      sha256: ${{ steps.check.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Onderdelen installeren
+        run: npm install --no-audit --no-fund
+
+      - name: Uploadsleutel ophalen of maken
+        run: |
+          set -euo pipefail
+          [ -n "$ASC_KEY_P8" ] || { echo "Het geheim ASC_KEY_P8 ontbreekt; daarmee wordt de uploadsleutel beveiligd."; exit 1; }
+          K=$(node -e "process.stdout.write(require('crypto').createHmac('sha256', process.env.ASC_KEY_P8.trim()).update('wvo-android-upload-v1').digest('hex'))")
+          echo "::add-mask::$K"
+          export WVO_K="$K"
+          KS="$RUNNER_TEMP/upload.p12"
+          KEYDIR="$RUNNER_TEMP/android-key"
+          if git ls-remote --exit-code --heads origin android-key >/dev/null 2>&1; then
+            git fetch -q --depth 1 origin android-key
+            mkdir -p "$KEYDIR"; git show FETCH_HEAD:upload.p12.enc > "$KEYDIR/upload.p12.enc"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass env:WVO_K -in "$KEYDIR/upload.p12.enc" -out "$KS" \
+              || { echo "De uploadsleutel kon niet worden ontsleuteld. Is ASC_KEY_P8 veranderd? Zie app/ANDROID.md (De uploadsleutel)."; exit 1; }
+            echo "Bestaande uploadsleutel gebruikt."
+          else
+            keytool -genkeypair -alias upload -keyalg RSA -keysize 4096 -validity 10950 \
+              -dname "CN=Wie van ons?, C=NL" -storetype PKCS12 -keystore "$KS" -storepass "$WVO_K" -keypass "$WVO_K" -noprompt
+            keytool -exportcert -rfc -alias upload -keystore "$KS" -storepass "$WVO_K" > "$RUNNER_TEMP/upload_certificate.pem"
+            mkdir -p "$KEYDIR"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -salt -pass env:WVO_K -in "$KS" -out "$KEYDIR/upload.p12.enc"
+            cp "$RUNNER_TEMP/upload_certificate.pem" "$KEYDIR/"
+            printf '# Uploadsleutel van de Android-app\n\nupload.p12.enc is de uploadsleutel, versleuteld (AES-256, PBKDF2). Het wachtwoord is HMAC-SHA256 van het geheim ASC_KEY_P8 met de tekst wvo-android-upload-v1. Zonder dat geheim is dit bestand onbruikbaar.\n\nupload_certificate.pem is het openbare certificaat. Dat heb je nodig als je bij Google Play om een nieuwe uploadsleutel vraagt.\n\nGemaakt door run %s.\n' "${{ github.run_number }}" > "$KEYDIR/README.md"
+            if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+              cd "$KEYDIR"
+              git init -q -b android-key
+              git config user.name "github-actions[bot]"
+              git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+              git add -A && git commit -qm "Versleutelde uploadsleutel voor Android"
+              git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-key
+              echo "Nieuwe uploadsleutel gemaakt en versleuteld bewaard in de branch android-key."
+            fi
+          fi
+          keytool -list -keystore "$KS" -storepass "$WVO_K" -alias upload >/dev/null
+          echo "WVO_KEYSTORE=$KS" >> "$GITHUB_ENV"
+          echo "WVO_KEY_PASS=$K" >> "$GITHUB_ENV"
+
+      - name: Android-project maken
+        run: node build.mjs android
+
+      - name: Bouwen (app-bundel en apk)
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace bundleRelease assembleRelease
+          mkdir -p "$RUNNER_TEMP/out"
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/out/wie-van-ons.aab"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/wie-van-ons.apk"
+          ls -la "$RUNNER_TEMP/out"
+
+      - name: Handtekening controleren
+        id: check
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/out/wie-van-ons.apk" | tee "$RUNNER_TEMP/certs.txt"
+          jarsigner -verify "$RUNNER_TEMP/out/wie-van-ons.aab" | tail -1
+          SHA=$(grep -m1 'SHA-256 digest' "$RUNNER_TEMP/certs.txt" | awk '{print $NF}')
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          "$BT/aapt2" dump badging "$RUNNER_TEMP/out/wie-van-ons.apk" | grep -E "^package:|^sdkVersion|^targetSdkVersion|^application-label:|uses-permission" | tee "$RUNNER_TEMP/badging.txt"
+          {
+            echo "### Android-app gebouwd"
+            echo ""
+            echo "versie $(node -p "require('./package.json').version"), versionCode $BUILD_NUMBER"
+            echo ""
+            echo '```'; cat "$RUNNER_TEMP/badging.txt"; echo "uploadsleutel SHA-256: $SHA"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Bewaren als download bij deze run
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-app
+          path: ${{ runner.temp }}/out
+
+      - name: Release "android" bijwerken
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          V=$(node -p "require('./package.json').version")
+          NOTES="Wie van ons? voor Android, versie $V (versionCode $BUILD_NUMBER), run ${{ github.run_number }}.
+
+          - wie-van-ons.apk: direct op een Android-telefoon zetten (sta installeren uit onbekende bron toe). Aankopen werken alleen in de versie uit Google Play.
+          - wie-van-ons.aab: app-bundel om te uploaden in Google Play Console."
+          gh release delete android --yes --cleanup-tag 2>/dev/null || true
+          gh release create android "$RUNNER_TEMP/out/wie-van-ons.apk" "$RUNNER_TEMP/out/wie-van-ons.aab" \
+            --target "${{ github.sha }}" --title "Android $V ($BUILD_NUMBER)" --notes "$NOTES" --latest=false
+          echo "Download: https://github.com/${{ github.repository }}/releases/download/android/wie-van-ons.apk" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Naar Google Play
+        if: github.event_name == 'workflow_dispatch' && inputs.play_track != 'niet'
+        run: |
+          [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] || { echo "Het geheim PLAY_SERVICE_ACCOUNT_JSON ontbreekt. Zie app/ANDROID.md (Automatisch uploaden)."; exit 1; }
+          node play.mjs --track "${{ inputs.play_track }}" --aab "$RUNNER_TEMP/out/wie-van-ons.aab" --listing --products
+
+  emulator:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: android-app
+          path: ${{ runner.temp }}/out
+
+      - name: KVM aanzetten
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: App starten in de emulator en screenshots maken
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -x; S="$RUNNER_TEMP/shots"; mkdir -p "$S"; adb install -r "$RUNNER_TEMP/out/wie-van-ons.apk"; adb logcat -c; adb shell monkey -p io.github.puria1998.wievanons -c android.intent.category.LAUNCHER 1; sleep 25; adb exec-out screencap -p > "$S/1-start.png"; adb shell input swipe 540 1800 540 600 400; sleep 3; adb exec-out screencap -p > "$S/2-gescrold.png"; adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell monkey -p io.github.puria1998.wievanons -c android.intent.category.LAUNCHER 1; sleep 5; adb shell cmd uimode night yes; sleep 6; adb exec-out screencap -p > "$S/3-donker.png"; adb shell cmd uimode night no; adb logcat -d -s Capacitor:* Capacitor/Console:* chromium:* AndroidRuntime:E > "$S/logcat.txt" || true; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > "$S/focus.txt" || true
+
+      - name: Screenshots bewaren
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: emulator-screenshots
+          path: ${{ runner.temp }}/shots
+
+      - name: Screenshots tonen (branch android-shots)
+        if: github.ref == 'refs/heads/main'
+        working-directory: ${{ runner.temp }}/shots
+        run: |
+          ls -la
+          echo "### Fouten en meldingen uit de app" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -iE "error|exception|uncaught|fatal" logcat.txt | head -40 >> "$GITHUB_STEP_SUMMARY" || echo "geen" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          git init -q -b android-shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          printf '# Screenshots uit de Android-emulator\n\nRun %s, commit %s.\n\n![Start](1-start.png)\n![Gescrold](2-gescrold.png)\n![Donker](3-donker.png)\n' "${{ github.run_number }}" "${{ github.sha }}" > README.md
+          git add -A && git commit -qm "Screenshots van run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-shots
+          RAW="https://raw.githubusercontent.com/${{ github.repository }}/android-shots"
+          printf '### De app in de Android-emulator\n\n<img src="%s/1-start.png" width="260"> <img src="%s/2-gescrold.png" width="260"> <img src="%s/3-donker.png" width="260">\n' "$RAW" "$RAW" "$RAW" >> "$GITHUB_STEP_SUMMARY"
