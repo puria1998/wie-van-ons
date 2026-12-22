@@ -2,11 +2,14 @@
   "name": "wie-van-ons-app",
   "version": "1.1.0",
   "private": true,
-  "description": "iOS-app van Wie van ons? (Capacitor). Bouwen gebeurt in GitHub Actions: zie .github/workflows/ios.yml.",
+  "description": "App van Wie van ons? voor iPhone en Android (Capacitor). Bouwen gebeurt in GitHub Actions: zie .github/workflows/ios.yml en android.yml.",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "build:android": "node build.mjs android"
   },
   "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/app": "8.1.3",
     "@capacitor/cli": "8.7.1",
     "@capacitor/core": "8.7.1",
     "@capacitor/filesystem": "8.1.6",
