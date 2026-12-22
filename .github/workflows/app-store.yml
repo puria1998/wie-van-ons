@@ -1,0 +1,38 @@
+# Zet een nieuwe versie klaar in App Store Connect en stuurt hem desgewenst in (app/release.mjs).
+# Actions → App Store-versie → Run workflow:
+#   status        laat zien hoe het ervoor staat, verandert niets
+#   voorbereiden  versie uit app/package.json aanmaken: build, teksten uit app/STORE.md, notities, leeftijdsvragen
+#   insturen      hetzelfde, en daarna insturen ter beoordeling bij Apple (met nieuwe aankopen)
+name: App Store-versie
+
+on:
+  workflow_dispatch:
+    inputs:
+      actie:
+        description: 'Wat moet er gebeuren?'
+        type: choice
+        options: [status, voorbereiden, insturen]
+        default: status
+
+concurrency:
+  group: app-store-versie
+  cancel-in-progress: false
+
+jobs:
+  versie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: App Store Connect (${{ inputs.actie }})
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node release.mjs "${{ inputs.actie }}"
