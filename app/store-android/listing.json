@@ -1,0 +1,52 @@
+{
+  "language": "nl-NL",
+  "title": "Wie van ons? Vriendenspel",
+  "shortDescription": "Partyspellen over elkaar: stem stiekem, zet op volgorde en teken met vrienden.",
+  "fullDescription": "Wie van ons heeft de grootste neus? Wie ghost mensen het vaakst? En wie wordt het eerst miljonair?\n\nWie van ons? is een app met partyspellen over elkaar. Iedereen speelt op z'n eigen telefoon en doet mee met een spelcode van vier letters. Geen account, geen gedoe.\n\nMEESTE STEMMEN (gratis)\nIn Meeste Stemmen stem je stiekem op wie het best bij de vraag past.\n\nHOE HET WERKT\n• Eén iemand start een spel en deelt de code.\n• Bij elke vraag heb je 20 seconden om stiekem te stemmen.\n• Na elke vraag zie je wie de klos is, met alle stemmen erbij.\n• Aan het eind is er geen winnaar, maar krijgt iedereen een titel die past bij hoe het spel liep. Ben jij de Hoofdverdachte, de Stalker of het Onschuldig Lammetje?\n\nWAT ER IN ZIT\n• 535 vragen in 16 categorieën, van Looks & lijf tot Wat als… en Op reis\n• Gratis rondes van 15 vragen. Rondes van 25, 40 of alle vragen ontgrendel je met één in-app-aankoop (eenmalig € 1,99)\n• Vragen komen niet terug zolang er nog nieuwe zijn, ook niet in het volgende potje\n• Maak je eigen avatar: kleur, haar, ogen, neus, mond en blosjes\n• Strafmodus: wie de meeste stemmen krijgt, krijgt strafpunten, en wie te laat stemt krijgt een onschuldige strafopdracht\n• Een categorie met pittige 18+-vragen, die standaard uit staat\n• Offline spelen op één telefoon, handig in het vliegtuig of op vakantie: iedereen stemt om de beurt en geeft de telefoon door\n• Vrienden zonder de app doen mee via de gedeelde link in hun browser\n\nEXTRA SPEL: OP VOLGORDE (in-app-aankoop, eenmalig € 1,99)\nJe krijgt een stelling, zoals \"Wie zou het eerst een tattoo laten zetten?\", en zet je vrienden in de volgorde die jij vindt. Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit. Aan het eind krijgt iedereen een titel, van Favoriet van de Groep tot Eeuwige Laatste.\n• Ruim 470 stellingen: leuk, pittig en pikant\n• Rondes van 10, 20 of 30 stellingen, plus eigen stellingen van de groep\n• Alleen de host koopt het spel: vrienden doen gratis mee, in de app of via de link\n• Ook offline te spelen op één telefoon\n\nEXTRA SPEL: KRABBEL (in-app-aankoop, eenmalig € 1,99)\nOm de beurt krijgt iemand een geheim woord en tekent het op de telefoon. De rest ziet de tekening live verschijnen en raadt zo snel mogelijk. Hoe sneller je raadt, hoe meer punten, en wie goed tekent scoort ook. Aan het eind een winnaar en titels als Picasso, Kladschilder en Gedachtenlezer.\n• Ruim 1000 woorden in drie pakketten: Normaal, Pittig en 18+, plus eigen woorden\n• Maak je eigen getekende avatar\n• 1 tot 3 beurten per speler, 45 tot 90 seconden per beurt\n• Alleen de host koopt het spel: vrienden doen gratis mee, in de app of via de link\n• Ook op één telefoon: geef hem door aan wie tekent, de rest roept hun gok\n• Blokkeer of meld vervelende spelers; de host kan spelers verwijderen\n\nSpeel het op een verjaardag, op vakantie, in de trein of gewoon op de bank. Gegarandeerd gezellig, soms een beetje pijnlijk.\n\nGeen advertenties. Geen account. Geen tracking.",
+  "releaseNotes": "Eerste versie voor Android, met Meeste Stemmen, Op Volgorde en Krabbel.",
+  "contactEmail": "puria.mosayebi@gmail.com",
+  "contactWebsite": "https://puria1998.github.io/wie-van-ons/",
+  "privacyPolicy": "https://puria1998.github.io/wie-van-ons/privacy.html",
+  "regions": [
+    "NL",
+    "BE"
+  ],
+  "products": [
+    {
+      "productId": "io.github.puria1998.wievanons.meestestemmen",
+      "title": "Meeste Stemmen: alle rondes",
+      "description": "Rondes van 25, 40 of alle vragen in Meeste Stemmen. Alleen de host heeft het nodig.",
+      "price": "1.99"
+    },
+    {
+      "productId": "io.github.puria1998.wievanons.opvolgorde",
+      "title": "Op Volgorde",
+      "description": "Extra spel: zet je vrienden op volgorde. Alleen de host heeft het nodig, vrienden doen gratis mee.",
+      "price": "1.99"
+    },
+    {
+      "productId": "io.github.puria1998.wievanons.krabbel",
+      "title": "Krabbel",
+      "description": "Extra spel: teken en raad met vrienden. Alleen de host heeft het nodig, vrienden doen gratis mee.",
+      "price": "1.99"
+    }
+  ],
+  "images": {
+    "icon": [
+      "icon-512.png"
+    ],
+    "featureGraphic": [
+      "feature-graphic.png"
+    ],
+    "phoneScreenshots": [
+      "phone-1.png",
+      "phone-2.png",
+      "phone-3.png",
+      "phone-4.png",
+      "phone-5.png",
+      "phone-6.png",
+      "phone-7.png",
+      "phone-8.png"
+    ]
+  }
+}
