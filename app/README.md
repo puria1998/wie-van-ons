@@ -1,6 +1,6 @@
-# Wie van ons? als iPhone-app
+# Wie van ons? als app (iPhone en Android)
 
-Dit is de App Store-versie van de website. GitHub bouwt de app op een Mac in de cloud, dus zelf heb je geen Mac nodig.
+Dit is de App Store-versie van de website. GitHub bouwt de app op een Mac in de cloud, dus zelf heb je geen Mac nodig. De Android-versie voor Google Play bouwt GitHub op Linux: zie [ANDROID.md](ANDROID.md).
 
 De app heet **Wie van ons?** (in de App Store: Wie van ons? Vriendenspel) en heeft drie spellen:
 - **Meeste Stemmen**: gratis met rondes van 15 vragen. Rondes van 25, 40 of alle vragen zijn een eenmalige in-app-aankoop van € 1,99.
@@ -19,13 +19,13 @@ Verschillen met de website:
 
 | Bestand | Wat het doet |
 |---|---|
-| `build.mjs` | Zet de website in de app, maakt het Xcode-project, het icoon en het opstartscherm |
-| `native.js` | Koppelt trillen, delen en aankopen (StoreKit, via @capgo/native-purchases) aan iOS |
+| `build.mjs`, `build-android.mjs` | Zet de website in de app, maakt het Xcode-project, het icoon en het opstartscherm (`node build.mjs android`: het Android-project) |
+| `native.js` | Koppelt trillen, delen en aankopen (StoreKit of Google Play Billing, via @capgo/native-purchases) aan de telefoon, en op Android de terugknop |
 | `asc.mjs` | Controleert App Store Connect vóór het uploaden, kiest het buildnummer en maakt de aankopen aan |
 | `review-shot.mjs` | Maakt in Chrome een screenshot van het koopscherm voor Apple; `asc.mjs` uploadt het |
 | `STORE.md` | Alle teksten en antwoorden voor App Store Connect |
 | `krabbel-patch.py` | Zet een nieuwe versie van Krabbel (het originele `www/index.html`) om naar `krabbel/index.html` in deze app: aankoop, terugknop, deellinks |
-| `../.github/workflows/ios.yml` | De bouwstraat |
+| `../.github/workflows/ios.yml`, `android.yml` | De bouwstraten voor iPhone en Android. Google Play: zie `ANDROID.md`, `play.mjs` en `store-android/` |
 
 ## Stappen naar de App Store
 
