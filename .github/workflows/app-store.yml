@@ -3,6 +3,8 @@
 #   status        laat zien hoe het ervoor staat, verandert niets
 #   voorbereiden  versie uit app/package.json aanmaken: build, teksten uit app/STORE.md, notities, leeftijdsvragen
 #   insturen      hetzelfde, en daarna insturen ter beoordeling bij Apple (met nieuwe aankopen)
+#   testers       TestFlight: de eigenaar van het account in de interne testgroep zetten (app/testflight.mjs)
+#   vriendenlink  TestFlight: testgroep Vrienden met een uitnodigingslink, en de nieuwste build aanmelden voor de bètacontrole
 name: App Store-versie
 
 on:
@@ -11,7 +13,7 @@ on:
       actie:
         description: 'Wat moet er gebeuren?'
         type: choice
-        options: [status, voorbereiden, insturen]
+        options: [status, voorbereiden, insturen, testers, vriendenlink]
         default: status
 
 concurrency:
@@ -35,4 +37,8 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: node release.mjs "${{ inputs.actie }}"
+        run: |
+          case "${{ inputs.actie }}" in
+            testers|vriendenlink) node testflight.mjs "${{ inputs.actie }}" ;;
+            *) node release.mjs "${{ inputs.actie }}" ;;
+          esac
