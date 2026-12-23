@@ -20,7 +20,17 @@ window.WVO_APP = 1;
      niet een aankoop die nog op betaling wacht. */
   var NP = function () { return P().NativePurchases; };
   var done = function (t) { return !!t && !t.revocationDate && (!ANDROID || t.purchaseState == null || String(t.purchaseState) === '1' || t.purchaseState === 'PURCHASED'); };
-  if (NP()) {
+  /* Tijdelijke Android-apk buiten Google Play (WVO_FREE staat alleen in die apk, niet in de app-bundel voor Play):
+     alle spellen staan open, want betalen kan daar niet. */
+  var FREE_IDS = ['io.github.puria1998.wievanons.meestestemmen', 'io.github.puria1998.wievanons.opvolgorde', 'io.github.puria1998.wievanons.krabbel'];
+  if (ANDROID && window.WVO_FREE) {
+    window.WVO_STORE = {
+      products: function () { return Promise.resolve([]); },
+      owned: function () { return Promise.resolve(FREE_IDS.slice()); },
+      buy: function () { return Promise.resolve(true); },
+      restore: function () { return Promise.resolve(FREE_IDS.slice()); }
+    };
+  } else if (NP()) {
     var store = window.WVO_STORE = {
       products: function (ids) {
         return NP().getProducts({ productIdentifiers: ids, productType: 'inapp' }).then(function (r) {
