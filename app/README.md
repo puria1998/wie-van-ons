@@ -58,6 +58,10 @@ Pas `version` aan in `package.json` (bijvoorbeeld 1.0.1) en start de workflow. H
 
 Een nieuw betaald spel krijgt een eigen product-ID. Zet het in `GAMES` bovenin het spel (game.js) en in `IAPS` in `asc.mjs`; de workflow maakt de aankoop dan zelf aan. Een spel met een eigen pagina (zoals Krabbel) krijgt in `GAMES` ook `page`: de startpagina stuurt je daarheen met `?go=new`, `?go=local` of `?join=CODE`.
 
+## Nieuwe spellen testen
+
+Op dezelfde golf, Bluffen en Doorgeefspel staan in de map `test/`. Ze zitten alleen in de iPhone-app als `"testspellen": true` in `package.json` staat (tegels met "Test", gratis te starten). Zet dat op `false` voor een versie die zonder deze spellen naar de App Store gaat.
+
 ## Krabbel bijwerken
 
 Heeft de maker een nieuwe versie van Krabbel? Kopieer `avatar.js`, `packs.js` en `fonts/` uit zijn `www/` naar `krabbel/` en draai `python3 app/krabbel-patch.py <zijn www/index.html> krabbel/index.html`. Past een stap niet meer, dan stopt het script en zegt het welke.

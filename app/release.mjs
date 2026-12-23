@@ -73,6 +73,14 @@ let app;
 try { app = (await api('GET', `/v1/apps?filter[bundleId]=${encodeURIComponent(bundleId)}`)).data.find(a => a.attributes.bundleId === bundleId); }
 catch (e) { fail(e.status === 401 ? 'App Store Connect weigert de API-sleutel (401).' : e.message); }
 if (!app) fail(`App met bundel-ID ${bundleId} niet gevonden.`);
+await soft('TestFlight bekijken', async () => {
+  const r = await api('GET', `/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3&include=preReleaseVersion,buildBetaDetail`);
+  const inc = (type, x) => (r.included || []).find(i => i.type === type && x && x.data && i.id === x.data.id);
+  for (const b of r.data) {
+    const v = inc('preReleaseVersions', b.relationships.preReleaseVersion), d = inc('buildBetaDetails', b.relationships.buildBetaDetail);
+    say(`TestFlight, build ${b.attributes.version} (${v ? v.attributes.version : '?'}): ${b.attributes.processingState}, interne testers: ${d ? d.attributes.internalBuildState : '?'}`);
+  }
+});
 const versions = (await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`)).data;
 for (const v of versions) say(`Versie ${v.attributes.versionString}: ${state(v)}`);
 const live = versions.find(v => ['READY_FOR_DISTRIBUTION', 'READY_FOR_SALE'].includes(state(v)));

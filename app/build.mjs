@@ -63,6 +63,22 @@ kb = kb.replace('<script src="config.js"></script>', '<script src="../native.js"
 fs.writeFileSync(path.join(kbDst, 'index.html'), kb);
 for (const f of ['peerjs.min.js', 'avatar.js', 'packs.js', 'config.js']) must(fs.existsSync(path.join(kbDst, f)), `krabbel/${f} ontbreekt`);
 
+/* Nieuwe spellen om te testen (map test/): alleen in de iPhone-app, en alleen als "testspellen" in package.json aan staat.
+   Zet dat uit voor een versie die naar de App Store gaat zonder deze spellen. */
+if (platform === 'ios' && pkg.testspellen) {
+  const dst = path.join(www, 'nieuw');
+  fs.mkdirSync(dst);
+  for (const f of ['data.js', 'spel.js', 'verbind.js']) fs.copyFileSync(path.join(root, 'test', f), path.join(dst, f));
+  let t = fs.readFileSync(path.join(root, 'test/index.html'), 'utf8');
+  for (const [a, b] of [
+    ['<script src="../krabbel/avatar.js"></script>', '<script src="../native.js"></script>\n<script src="../krabbel/avatar.js"></script>'],
+    ['<main>\n', '<main>\n  <a class="wvo-back" href="../index.html">‹ Alle spellen</a>\n']
+  ]) { must(t.includes(a), `"${a.trim()}" niet gevonden in test/index.html`); t = t.replace(a, b); }
+  fs.writeFileSync(path.join(dst, 'index.html'), t);
+  const home = path.join(www, 'index.html');
+  fs.writeFileSync(home, fs.readFileSync(home, 'utf8').replace('<script src="native.js"></script>', '<script>window.WVO_NIEUW = 1;</script>\n<script src="native.js"></script>'));
+}
+
 /* Lettertypes: Bagel Fat One (koppen) en Nunito 600/800/900, Latijns schrift. */
 const fonts = [
   ['Bagel Fat One', 400, '@fontsource/bagel-fat-one/files/bagel-fat-one'],

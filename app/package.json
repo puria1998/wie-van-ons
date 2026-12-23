@@ -1,6 +1,7 @@
 {
   "name": "wie-van-ons-app",
-  "version": "1.1.0",
+  "version": "1.2.0",
+  "testspellen": true,
   "private": true,
   "description": "App van Wie van ons? voor iPhone en Android (Capacitor). Bouwen gebeurt in GitHub Actions: zie .github/workflows/ios.yml en android.yml.",
   "scripts": {
