@@ -313,7 +313,7 @@ function gast(conn) {
       let p = P(id);
       if (!p) { if (S.players.length >= 12) { conn.send({ t: 'e', m: 'Deze kamer zit vol (12 spelers).' }); return; } p = { id, name: 'Speler', av: AV.random(), score: 0 }; S.players.push(p); }
       S.sl[id] = m.k; const oud = lijnen[id]; lijnen[id] = conn; conn.pid = id; if (oud && oud !== conn) try { oud.close(); } catch (e) {}
-      p.off = false; p.gezien = nu(); doe(id, { k: 'ik', name: m.name, av: m.av }); return;
+      p.off = false; p.gezien = nu(); if (!conn.open) conn.on('open', push); doe(id, { k: 'ik', name: m.name, av: m.av }); return;
     }
     const p = conn.pid && lijnen[conn.pid] === conn && P(conn.pid); if (!p) return;
     p.gezien = nu(); if (p.off) { p.off = false; push(); }
@@ -377,7 +377,7 @@ function opnieuw() { // verbinding kwijt (telefoon op slot, even geen bereik): v
 function stop() { dicht = true; code = null; V = null; sch = null; S = null; isHost = false; ss.set('wvotest_kamer', null); ss.set('wvotest_host', null); try { peer && peer.destroy(); } catch (e) {} peer = null; hc = null; lijnen = {}; }
 const stuur = a => { say(''); if (isHost) doe(me.id, a); else if (hc && hc.open) hc.send({ t: 'a', a }); else opnieuw(); };
 setInterval(() => { if (isHost) hostTik(); }, 500);
-setInterval(() => { if (!isHost && hc && !dicht) { if (hc.open) try { hc.send({ t: 'p' }); } catch (e) {} if (nu() - laatst > 11000) opnieuw(); } }, 3000);
+setInterval(() => { if (!isHost && hc && !dicht) { if (hc.open) try { hc.send(V ? { t: 'p' } : { t: 'hi', id: me.id, k: me.k, name: naam, av: mijnAv }); } catch (e) {} if (nu() - laatst > 11000) opnieuw(); } }, 3000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !code) return; wakker(); if (!isHost && hc && (!hc.open || nu() - laatst > 7000)) opnieuw(); });
 
 // ---------- Schermen ----------
