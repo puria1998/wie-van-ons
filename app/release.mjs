@@ -81,6 +81,14 @@ await soft('TestFlight bekijken', async () => {
     say(`TestFlight, build ${b.attributes.version} (${v ? v.attributes.version : '?'}): ${b.attributes.processingState}, interne testers: ${d ? d.attributes.internalBuildState : '?'}`);
   }
 });
+await soft('Uploads bekijken', async () => {
+  const r = await api('GET', `/v1/apps/${app.id}/buildUploads?limit=50`);
+  const u = r.data.sort((a, b) => Number(b.attributes.cfBundleVersion) - Number(a.attributes.cfBundleVersion)).slice(0, 2);
+  for (const { attributes: x } of u) {
+    const st = x.state || {}, lijst = [...(st.errors || []), ...(st.warnings || [])].map(m => [m.code, m.description].filter(Boolean).join(': ')).join(' | ');
+    say(`Upload, build ${x.cfBundleVersion} (${x.cfBundleShortVersionString}): ${st.state || '?'}${lijst ? '. ' + lijst.slice(0, 900) : ''}`);
+  }
+});
 const versions = (await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`)).data;
 for (const v of versions) say(`Versie ${v.attributes.versionString}: ${state(v)}`);
 const live = versions.find(v => ['READY_FOR_DISTRIBUTION', 'READY_FOR_SALE'].includes(state(v)));
