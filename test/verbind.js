@@ -39,7 +39,8 @@ function luister(id, peer) {
       if (m.t === 'open') {
         if (!l) { l = lijnen[m.c] = new Lijn(x => k.publish(kanaal(id) + '/c/' + m.c, JSON.stringify(x), { qos: 1 })); l.k = k; l.on('close', () => { delete lijnen[m.c]; }); peer._e('connection', l); l.stuur({ t: 'ack' }); l._open(); }
         else if (l.k === k) l.stuur({ t: 'ack' });
-      } else if (l) l._ontvang(m);
+      } else if (l) { if (l.k === k) l._ontvang(m); } // een bericht via de andere server (bijvoorbeeld het afscheid) telt niet
+      else if (m.t === 'data') k.publish(kanaal(id) + '/c/' + m.c, JSON.stringify({ t: 'close' }), { qos: 1 }); // onbekende gast: laat hem opnieuw verbinden
     });
   }); }).catch(() => {});
   return () => { Object.values(lijnen).forEach(l => l.close()); setTimeout(() => klanten.forEach(k => k.end(true)), 300); };
@@ -52,7 +53,7 @@ function omweg(id) {
   laad().then(() => { if (weg) return; SERVERS.forEach(url => {
     const k = klant(url, { topic: kanaal(id) + '/h', payload: JSON.stringify({ c, t: 'close' }), qos: 1 }); klanten.push(k); k.on('error', () => {});
     k.on('connect', () => k.subscribe(kanaal(id) + '/c/' + c, { qos: 1 }, () => { k.klaar = true; meld(k); }));
-    k.on('message', (t, b) => { const m = lees(b); if (!m) return; if (m.t === 'ack') { if (vast || weg) return; vast = k; klanten.forEach(x => { if (x !== k) x.end(true); }); l._open(); } else if (vast === k) l._ontvang(m); });
+    k.on('message', (t, b) => { const m = lees(b); if (!m) return; if (m.t === 'ack') { if (vast || weg) return; vast = k; klanten.forEach(x => { if (x !== k) x.end(); }); l._open(); } else if (vast === k) l._ontvang(m); });
   }); }).catch(() => {});
   const t = setInterval(() => { if (vast || weg) clearInterval(t); else klanten.forEach(meld); }, 1500);
   l.start = () => { mag = true; klanten.forEach(meld); };
