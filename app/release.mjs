@@ -81,6 +81,16 @@ await soft('TestFlight bekijken', async () => {
     say(`TestFlight, build ${b.attributes.version} (${v ? v.attributes.version : '?'}): ${b.attributes.processingState}, interne testers: ${d ? d.attributes.internalBuildState : '?'}`);
   }
 });
+await soft('Testgroepen bekijken', async () => {
+  // Alleen aantallen, geen namen of adressen: dit verslag is openbaar.
+  const groepen = (await api('GET', `/v1/betaGroups?filter[app]=${app.id}&limit=20`)).data;
+  if (!groepen.length) say('Testgroepen: geen.');
+  for (const g of groepen) {
+    const t = (await api('GET', `/v1/betaGroups/${g.id}/betaTesters?limit=200`)).data.length;
+    const b = (await api('GET', `/v1/betaGroups/${g.id}/builds?limit=200`)).data.map(x => Number(x.attributes.version)).sort((x, y) => y - x).slice(0, 5);
+    say(`Testgroep (${g.attributes.isInternalGroup ? 'intern' : 'extern'}): ${t} tester(s), krijgt automatisch alle builds: ${g.attributes.hasAccessToAllBuilds ? 'ja' : 'nee'}, builds: ${b.join(', ') || 'geen'}`);
+  }
+});
 await soft('Uploads bekijken', async () => {
   const r = await api('GET', `/v1/apps/${app.id}/buildUploads?limit=50`);
   const u = r.data.sort((a, b) => Number(b.attributes.cfBundleVersion) - Number(a.attributes.cfBundleVersion)).slice(0, 2);
