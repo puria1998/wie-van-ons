@@ -100,9 +100,12 @@ jobs:
         working-directory: app/android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace bundleRelease assembleRelease
+          ./gradlew --no-daemon --stacktrace bundleRelease
           mkdir -p "$RUNNER_TEMP/out"
           cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/out/wie-van-ons.aab"
+          # De apk (buiten Google Play, waar betalen niet kan) krijgt alle spellen gratis. De .aab voor Play niet.
+          node ../free-apk.mjs
+          ./gradlew --no-daemon --stacktrace assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/wie-van-ons.apk"
           ls -la "$RUNNER_TEMP/out"
 
