@@ -5,7 +5,7 @@
 'use strict';
 const Echt = window.Peer; if (!Echt) return;
 const SERVERS = window.WVO_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
-const LIBS = ['https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js', 'https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js'];
+const LIBS = [...(window.WVO_APP ? ['../mqtt.min.js'] : []), 'https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js', 'https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js'];
 const WACHT = 3000, kanaal = id => 'wvotest/r1/' + id;
 const rid = () => Math.random().toString(36).slice(2, 12);
 let lib = null;

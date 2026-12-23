@@ -1,4 +1,4 @@
-/* Testversie van drie nieuwe spellen: Op dezelfde golf, Bluffen en Doorgeefspel.
+/* Testversie van drie nieuwe spellen: Op dezelfde golf, Bluffen en Doorgeefspel. Staat op de testpagina en in de TestFlight-app (map nieuw/).
    De telefoon van de host bewaart het spel en stuurt iedere speler alleen wat die mag zien (PeerJS, net als Krabbel). */
 (() => {
 'use strict';
@@ -6,6 +6,9 @@ const AV = window.KrabbelAvatar, D = window.SPEL_DATA;
 const app = document.getElementById('app'), errEl = document.getElementById('err'), logo = document.getElementById('logo');
 const opslag = s => ({ get(k) { try { return s().getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? s().removeItem(k) : s().setItem(k, v); } catch (e) {} } });
 const ls = opslag(() => localStorage), ss = opslag(() => sessionStorage);
+const APP = !!window.WVO_APP, WEB = 'https://puria1998.github.io/wie-van-ons/test/';
+const plug = n => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[n]) || null;
+const VRAAG = new URLSearchParams(location.search); // vanaf het beginscherm van de app: ?go=new&spel=golf of ?join=CODE
 const js = t => { try { return JSON.parse(t); } catch (e) { return null; } };
 const h = (t, x, c, ...k) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; e.append(...k.filter(Boolean)); return e; };
 const btn = (x, fn, c, dis) => { const b = h('button', x, 'btn ' + (c || '')); b.disabled = !!dis; b.onclick = fn; return b; };
@@ -257,7 +260,7 @@ const krabbels = [ // tekeningen van de testspelers
 // ---------- Verbinding ----------
 const me = { id: ss.get('wvotest_id') || 'p' + rid(), k: ss.get('wvotest_k') || rid() + rid() };
 ss.set('wvotest_id', me.id); ss.set('wvotest_k', me.k);
-let naam = ls.get('wvotest_naam') || ls.get('krabbel_name') || ls.get('wvo-name') || '';
+let naam = (APP && ls.get('wvo-name')) || ls.get('wvotest_naam') || ls.get('krabbel_name') || ls.get('wvo-name') || '';
 let mijnAv = AV.sanitize(js(ls.get('wvotest_av')) || js(ls.get('krabbel_av'))) || AV.random();
 let isHost = false, code = null, peer = null, lijnen = {}, DR = {}, V = null, sch = null, klok = 0, plan = {}, hc = null, laatst = 0, probeer = 0, dicht = false, wake = null;
 const PRE = 'wvotest-';
@@ -332,7 +335,7 @@ function hostTik() {
     if (!plan[k]) plan[k] = t + 1500 + r(4000); else if (t > plan[k]) { delete plan[k]; doe(p.id, a); return; }
   }
 }
-async function maak(oud) {
+async function maak(oud, spel) {
   say('Verbinden…'); dicht = false;
   for (let i = 0; i < (oud ? 8 : 6) && !isHost; i++) {
     code = oud ? oud.code : Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPRSTUVWXYZ'[r(23)]).join('');
@@ -341,7 +344,7 @@ async function maak(oud) {
   if (!isHost) { say('Kamer maken lukte niet. Probeer het nog eens.'); return; }
   peer.on('connection', gast);
   const op = js(ls.get('wvotest_op')) || {};
-  S = oud || { code, host: me.id, fase: 'lobby', n: 1, dur: 0, deadline: 0, spel: 'golf', cfg: { golf: { n: 1, t: 45 }, bluf: { n: 5, t: 75 }, door: { t: 60 } }, op: { golf: op.golf || [], bluf: op.bluf || [] }, weg: [], sl: {}, g: null, uit: null, players: [{ id: me.id, name: naam, av: mijnAv, score: 0 }] };
+  S = oud || { code, host: me.id, fase: 'lobby', n: 1, dur: 0, deadline: 0, spel: SP[spel] ? spel : 'golf', cfg: { golf: { n: 1, t: 45 }, bluf: { n: 5, t: 75 }, door: { t: 60 } }, op: { golf: op.golf || [], bluf: op.bluf || [] }, weg: [], sl: {}, g: null, uit: null, players: [{ id: me.id, name: naam, av: mijnAv, score: 0 }] };
   if (oud) { S.players.forEach(p => { p.gezien = nu(); }); if (S.deadline) S.deadline = nu() + 20000; }
   say(''); wakker(); push();
 }
@@ -361,7 +364,7 @@ function bel() {
     c.on('data', m => {
       if (hc !== c || !m) return; laatst = nu();
       if (m.t === 'v') { probeer = 0; toon(m.v); } else if (m.t === 'd') DR[m.id] = m.s; else if (m.t === 'e') say(m.m);
-      else if (m.t === 'k') { stop(); app.replaceChildren(card('tomato', h('h2', 'Je bent uit de kamer gehaald'), mut('De host heeft je verwijderd.'), btn('Terug naar start', start, 'alt'))); }
+      else if (m.t === 'k') { stop(); app.replaceChildren(card('tomato', h('h2', 'Je bent uit de kamer gehaald'), mut('De host heeft je verwijderd.'), btn('Terug naar start', thuis, 'alt'))); }
     });
     c.on('close', () => { if (hc === c) opnieuw(); });
     c.send({ t: 'hi', id: me.id, k: me.k, name: naam, av: mijnAv });
@@ -424,7 +427,7 @@ const laat = () => ({ nodes: [card('mint', h('h2', 'Je bent binnen!'), mut('Ze z
 
 function lobby() {
   const s = SP[V.spel], c = V.cfg[V.spel], host = ikHost(), out = [];
-  out.push(card('sun mid', h('div', 'Kamercode', 'mut'), h('div', V.code, 'code'), mut('De rest opent dezelfde link en vult deze code in.'), btn('Deel de uitnodiging', deel, 'alt')));
+  out.push(card('sun mid', h('div', 'Kamercode', 'mut'), h('div', V.code, 'code'), mut(APP ? 'De rest vult deze code in de app in, of doet mee via je uitnodiging.' : 'De rest opent dezelfde link en vult deze code in.'), btn('Deel de uitnodiging', deel, 'alt')));
   const l = card('', h('h2', `Spelers (${V.players.length})`));
   V.players.forEach(p => {
     const a = p.id === V.ik ? avEl(p.av, 44, 'button') : avEl(p.av, 44); if (p.id === V.ik) { a.setAttribute('aria-label', 'Andere avatar'); a.onclick = dobbel; }
@@ -432,7 +435,7 @@ function lobby() {
     if (p.id === V.ik) rij.append(mini('Andere avatar', dobbel)); else if (host) rij.append(mini('Verwijder', () => stuur({ k: 'weg', id: p.id }))); l.append(rij);
   });
   if (host) l.append(btn('Testspeler toevoegen', () => stuur({ k: 'bot' }), 'alt'), mut('Alleen aan het testen? Een testspeler doet vanzelf mee.')); out.push(l);
-  if (!host) { out.push(card('sky', h('h2', s.naam), h('p', s.uitleg)), h('p', 'Wachten op de host…', 'hand mid'), h('div', null, 'foot', mini('Kamer verlaten', () => { stop(); start(); }))); return { nodes: out }; }
+  if (!host) { out.push(card('sky', h('h2', s.naam), h('p', s.uitleg)), h('p', 'Wachten op de host…', 'hand mid'), h('div', null, 'foot', mini('Kamer verlaten', () => { stop(); thuis(); }))); return { nodes: out }; }
   const k = card('sky', h('h2', 'Kies het spel'));
   for (const id in SP) { const b = h('button', null, 'opt' + (id === V.spel ? ' sel' : ''), h('div', SP[id].naam, 't'), h('div', SP[id].sub)); b.setAttribute('aria-pressed', id === V.spel); b.onclick = () => stuur({ k: 'spel', v: id }); k.append(b); }
   k.append(mut(s.uitleg)); out.push(k);
@@ -442,11 +445,11 @@ function lobby() {
     V.spel === 'bluf' ? [...keuze('Aantal vragen', 'n', [[3, '3'], [5, '5'], [8, '8'], [12, '12']]), ...keuze('Tijd om te verzinnen', 't', sec([45, 75, 120]))] : keuze('Tijd per stap', 't', sec([45, 60, 90])))));
   const n = V.players.filter(p => !p.off).length;
   out.push(btn('Start ' + s.naam, () => stuur({ k: 'start' }), '', n < s.min)); if (n < s.min) out.push(h('p', `Je hebt minstens ${s.min} spelers nodig.`, 'mut mid'));
-  out.push(h('div', null, 'foot', mini('Kamer sluiten', () => { if (confirm('De kamer sluiten voor iedereen?')) { stop(); start(); } }))); return { nodes: out };
+  out.push(h('div', null, 'foot', mini('Kamer sluiten', () => { if (confirm('De kamer sluiten voor iedereen?')) { stop(); thuis(); } }))); return { nodes: out };
 }
 function dobbel() { mijnAv = AV.random(); ls.set('wvotest_av', JSON.stringify(mijnAv)); if (V) stuur({ k: 'ik', av: mijnAv }); else start(); }
 async function deel() {
-  const url = location.origin + location.pathname + '#' + V.code, text = 'Doe mee met Wie van ons? (testversie). Kamercode: ' + V.code;
+  const url = (APP ? WEB : location.origin + location.pathname) + '#' + V.code, text = 'Doe mee met Wie van ons? (testversie). Kamercode: ' + V.code;
   try { if (navigator.share) { await navigator.share({ title: 'Wie van ons?', text, url }); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(text + '\n' + url); say('Uitnodiging gekopieerd.'); } catch (e) { say(url); }
 }
@@ -578,6 +581,7 @@ async function strip(kt) {
   const regels = z => { cx.font = F; const o = ['']; z.split(' ').forEach(w => { const t = (o[o.length - 1] + ' ' + w).trim(); if (cx.measureText(t).width > B - 2 * M - 40 && o[o.length - 1]) o.push(w); else o[o.length - 1] = t; }); return o; };
   const blok = kt.map(s => s.d ? { s, hh: (B - 2 * M) * .75 } : { s, rg: regels(s.z), hh: regels(s.z).length * 42 + 36 }), hoog = 96 + blok.reduce((a, b) => a + b.hh + 58, 0) + 40;
   cv.width = B; cv.height = hoog; cx.fillStyle = '#FFF6E6'; cx.fillRect(0, 0, B, hoog); cx.textBaseline = 'middle'; cx.fillStyle = '#1D1B1A'; cx.font = F; cx.fillText('Doorgeefspel', M, 54);
+  if (!cx.roundRect) cx.roundRect = (x, y, w, hh) => cx.rect(x, y, w, hh);
   const vak = (x, y, w, hh, c) => { cx.beginPath(); cx.roundRect(x, y, w, hh, 18); cx.fillStyle = c; cx.fill(); cx.lineWidth = 5; cx.strokeStyle = '#1D1B1A'; };
   let y = 96; blok.forEach((b, i) => {
     cx.textAlign = 'left'; cx.fillStyle = '#6B6257'; cx.font = '700 22px Outfit,sans-serif'; cx.fillText(nm(b.s.by) + (!i ? ' schreef' : b.s.d ? ' tekende' : ' zag'), M + 4, y + 12); y += 32;
@@ -586,16 +590,20 @@ async function strip(kt) {
     cx.stroke(); if (b.rg) { cx.fillStyle = '#1D1B1A'; cx.font = F; cx.textAlign = 'center'; b.rg.forEach((t, j) => cx.fillText(t, B / 2, y + 40 + j * 42)); } y += b.hh + 26;
   });
   cx.textAlign = 'right'; cx.fillStyle = '#6B6257'; cx.font = '700 22px Outfit,sans-serif'; cx.fillText('Wie van ons?', B - M, hoog - 26);
+  const F2 = plug('Filesystem'), S2 = plug('Share');
+  if (F2 && S2) { try { const f = await F2.writeFile({ path: 'doorgeefspel-' + nu() + '.png', data: cv.toDataURL('image/png').split(',')[1], directory: 'CACHE' }); await S2.share({ title: 'Doorgeefspel', files: [f.uri] }); } catch (e) {} return; }
   const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), file = new File([blob], 'doorgeefspel.png', { type: 'image/png' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { return; }
   const a = h('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
 // ---------- Start ----------
+const thuis = () => { if (APP) location.href = '../index.html'; else start(); };
+let beginCode = ((location.hash.match(/^#([A-Za-z]{4})$/) || [])[1] || VRAAG.get('join') || '').toUpperCase();
 function start() {
   V = null; sch = null; document.body.classList.remove('ingame'); logo.textContent = 'Wie van ons?';
   const n = h('input'); n.type = 'text'; n.placeholder = 'Je naam'; n.maxLength = 16; n.value = naam; n.autocomplete = 'nickname'; n.setAttribute('aria-label', 'Je naam'); n.oninput = () => { naam = n.value.trim(); ls.set('wvotest_naam', naam); };
-  const c = h('input'); c.type = 'text'; c.placeholder = 'Kamercode (4 letters)'; c.maxLength = 4; c.style.textTransform = 'uppercase'; c.autocapitalize = 'characters'; c.autocomplete = 'off'; c.setAttribute('aria-label', 'Kamercode'); c.value = ((location.hash.match(/^#([A-Za-z]{4})$/) || [])[1] || '').toUpperCase();
+  const c = h('input'); c.type = 'text'; c.placeholder = 'Kamercode (4 letters)'; c.maxLength = 4; c.style.textTransform = 'uppercase'; c.autocapitalize = 'characters'; c.autocomplete = 'off'; c.setAttribute('aria-label', 'Kamercode'); c.value = beginCode;
   const a = avEl(mijnAv, 84, 'button'); a.setAttribute('aria-label', 'Andere avatar'); a.onclick = dobbel;
   const ga = f => async () => { if (!naam) { say('Vul eerst je naam in.'); n.focus(); return; } if (rude(naam)) { say('Kies een andere naam.'); return; } app.querySelectorAll('.btn').forEach(b => { b.disabled = true; }); try { await f(); } catch (e) { say(foutTekst(e)); code = null; } if (!V) app.querySelectorAll('.btn').forEach(b => { b.disabled = false; }); };
   const mee1 = ga(() => meedoen(c.value)); c.onkeydown = e => { if (e.key === 'Enter') mee1(); };
@@ -606,10 +614,14 @@ function start() {
     oud && nu() - oud.at < 7200000 ? card('mint', h('h2', 'Je had nog een kamer open'), btn('Ga verder in kamer ' + oud.S.code, ga(() => maak(oud.S)), 'sun')) : null,
     card('', h('h2', 'Doe mee'), mut('Heeft iemand een kamercode? Vul hem hier in.'), c, btn('Meedoen', mee1)),
     card('sky', h('h2', 'Drie nieuwe spellen'), ...Object.values(SP).map(s => h('p', null, '', h('b', s.naam), ' · ' + s.sub)), btn('Kamer maken', ga(() => maak()), 'sun')),
-    card('mint', h('h2', 'Krabbel'), h('p', 'Tekenen en raden. In deze testversie kun je gratis zelf een spel starten.'), kr),
+    APP ? null : card('mint', h('h2', 'Krabbel'), h('p', 'Tekenen en raden. In deze testversie kun je gratis zelf een spel starten.'), kr),
     h('p', 'Dit is een testversie. Loopt er iets vast of duurt iets te lang? Onthoud welk spel en welke stap.', 'mut mid')].filter(Boolean));
+  return ga;
 }
-start();
-const eerder = ss.get('wvotest_kamer'); if (location.hash) try { history.replaceState(null, '', location.pathname); } catch (e) {}
-if (eerder && naam) meedoen(eerder).catch(e => { code = null; say(foutTekst(e)); });
+if (VRAAG.get('go') || VRAAG.get('join')) { ss.set('wvotest_kamer', null); ss.set('wvotest_host', null); } // nieuw begin vanaf het beginscherm
+const begin = start();
+const eerder = ss.get('wvotest_kamer'); if (location.hash || location.search) try { history.replaceState(null, '', location.pathname); } catch (e) {}
+if (VRAAG.get('go') === 'new' && naam) begin(() => maak(null, VRAAG.get('spel')))();
+else if (VRAAG.get('join') && naam) begin(() => meedoen(beginCode))();
+else if (eerder && naam) meedoen(eerder).catch(e => { code = null; say(foutTekst(e)); });
 })();
