@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Krabbel (testversie)</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+</head>
+<body>
+<p id="laad" style="font:18px system-ui;padding:24px">Krabbel laden…</p>
+<script>
+/* Testversie van Krabbel: laadt de gewone Krabbel, maar je kunt hier gratis zelf een spel starten.
+   De pagina in de app en op de website (krabbel/index.html) blijft onveranderd. */
+(async()=>{
+  const wissel=[
+    ['<meta charset="utf-8">','<meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><base href="../krabbel/">'],
+    ['const canHost=()=>WVO_APP&&wvoOwned().includes(KB);','const canHost=()=>true;'],
+    ['<script src="config.js"><\/script>','<script src="config.js"><\/script><script>KRABBEL_CONFIG.webUrl=location.origin+location.pathname<\/script>'],
+    ['href="../index.html"','href="../test/index.html"'],
+    ["location.href='../index.html'","location.href='../test/index.html'"]
+  ];
+  try{
+    let t=await (await fetch('../krabbel/index.html',{cache:'no-cache'})).text();
+    for(const [a,b] of wissel){if(!t.includes(a))throw new Error('Krabbel is veranderd: '+a);t=t.split(a).join(b)}
+    document.open();document.write(t);document.close();
+  }catch(e){document.getElementById('laad').textContent='Krabbel kon niet laden. Controleer je internet en ververs de pagina.';console.error(e)}
+})();
+</script>
+</body>
+</html>
