@@ -1,0 +1,2 @@
+  mCurrentFocus=Window{3ab9134 u0 io.github.puria1998.wievanons/io.github.puria1998.wievanons.MainActivity}
+  mFocusedApp=ActivityRecord{ff9caeb u0 io.github.puria1998.wievanons/.MainActivity t8}

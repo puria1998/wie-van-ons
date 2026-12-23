@@ -1,0 +1,18 @@
+--------- beginning of main
+12-23 13:35:53.335  2383  2450 I chromium: [INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-23 13:35:53.337  2383  2450 I chromium: [INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-23 13:35:54.581  2383  2383 D Capacitor: Starting BridgeActivity
+12-23 13:35:55.652  2496  2585 W chromium: [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+12-23 13:35:55.652  2496  2585 W chromium: [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+12-23 13:35:56.200  2496  2585 I chromium: [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+12-23 13:35:56.651  2496  2585 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-23 13:36:02.428  1549  2852 W chromium: [1223/133602.428309:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-23 13:36:02.428  1549  2852 W chromium: 
+12-23 13:36:05.259  2496  2585 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-23 13:36:18.083  2496  2585 I chromium: [INFO:audio_latency.cc(179)] audioHardwareBufferSize = 4360
+12-23 13:36:28.011  1549  3687 W chromium: [1223/133628.011223:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-23 13:36:28.011  1549  3687 W chromium: 
+12-23 13:36:29.088  1549  3733 I chromium: [1223/133629.087764:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-23 13:36:29.089  1549  3733 I chromium: [1223/133629.089519:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-23 13:36:32.029  2496  2585 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-23 13:36:38.379  2496  2585 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
