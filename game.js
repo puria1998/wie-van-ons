@@ -267,7 +267,7 @@ async function createGame() {
   if (!needName()) return;
   const t = ST.pick;
   if (!canHost(t)) { openSheet(t); return; }
-  if (GAMES[t].page) { goPage(t, 'go=new'); return; }
+  if (GAMES[t].page) { goPage(t, 'go=new&spel=' + t); return; }
   if (!S.ready) { toast('Nog geen verbinding. Even geduld…'); return; }
   homeButtons(false); setStatus('Spel maken…');
   let code = genCode();
@@ -766,6 +766,7 @@ function offSave() {
 function offEnter() {
   const t = ST.pick;
   if (!canHost(t)) { openSheet(t); return; }
+  if (GAMES[t].test) { toast('Dit spel speel je ieder op je eigen telefoon.'); return; }
   if (GAMES[t].page) { goPage(t, 'go=local'); return; }
   const me = $('name').value.trim();
   O.on = true; O.cfg = offCfg(); O.phase = 'setup';
@@ -968,13 +969,20 @@ const GAMES = {
   ov: { name: 'Op Volgorde', sub: 'Zet je vrienden op volgorde, van meest naar minst', min: 3, product: 'io.github.puria1998.wievanons.opvolgorde', price: '€ 1,99', tag: 'geen genade' },
   kb: { name: 'Krabbel', sub: 'Teken en raad wat je vrienden krabbelen', min: 2, product: 'io.github.puria1998.wievanons.krabbel', price: '€ 1,99', tag: 'teken of verlies', page: 'krabbel/index.html' }
 };
+/* Nieuwe spellen om te testen. Alleen zichtbaar in de TestFlight-app: app/build.mjs zet WVO_NIEUW aan ("testspellen" in app/package.json).
+   De pagina's staan in de map test/ en komen in de app in nieuw/. */
+if (APP && window.WVO_NIEUW) Object.assign(GAMES, {
+  golf: { name: 'Op dezelfde golf', sub: 'Eén hint, waar zit het?', min: 2, test: true, page: 'nieuw/index.html' },
+  bluf: { name: 'Bluffen', sub: 'Verzin iets en lieg overtuigend', min: 2, test: true, page: 'nieuw/index.html' },
+  door: { name: 'Doorgeefspel', sub: 'Eén zin gaat rond en ontspoort', min: 3, test: true, page: 'nieuw/index.html' }
+});
 const gType = g => (g && g.type === 'ov' ? 'ov' : 'wvo');
 const qCount = g => (gType(g) === 'ov' ? (g.stmts || []).length : g.order.length);
 const ST = { pick: GAMES[ls.get('wvo-pick')] ? ls.get('wvo-pick') : 'wvo', owned: new Set(), prices: {}, busy: false, sheet: null };
 const prodOf = t => (GAMES[t] ? GAMES[t].product || GAMES[t].full : null);
 const gameOf = product => Object.keys(GAMES).find(k => prodOf(k) === product);
 const owns = t => ST.owned.has(t);
-const canHost = t => t === 'wvo' || (APP && owns(t));
+const canHost = t => t === 'wvo' || (APP && (owns(t) || !!GAMES[t].test));
 /* Rondes van meer dan 15 vragen: op de website altijd, in de app na de aankoop. */
 const allRounds = () => !APP || owns('wvo');
 const lockedCount = c => !allRounds() && c !== 15;
@@ -1071,6 +1079,10 @@ function rSheet() {
   const b = el.querySelector('.btn:not(:disabled)'); if (b) b.focus();
 }
 function gIcon(t, size) {
+  const nw = { golf: ['#d3ecff', '<path d="M12 38 q5 -12 10 0 t10 0 t10 0 t10 0" fill="none" stroke="#3fa7f5" stroke-width="5" stroke-linecap="round"/><circle cx="42" cy="21" r="8" fill="#ef4b2a" stroke="#1d1020" stroke-width="2.5"/>'],
+    bluf: ['#ef4b2a', '<path d="M12 15 h40 v25 h-22 l-10 10 v-10 h-8 z" fill="#fff" stroke="#1d1020" stroke-width="2.5" stroke-linejoin="round"/><path d="M26 24 q6 -6 11 0 q2 5 -5 7" fill="none" stroke="#1d1020" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="35.5" r="2.2" fill="#1d1020"/>'],
+    door: ['#ffc531', '<rect x="11" y="14" width="25" height="19" rx="4" fill="#fff" stroke="#1d1020" stroke-width="2.5"/><path d="M16 27 q5 -9 8 -2 t7 -4" fill="none" stroke="#ef4b2a" stroke-width="3" stroke-linecap="round"/><path d="M42 21 q11 3 6 17 m-6 -4 l5.5 5 l6 -4.5" fill="none" stroke="#1d1020" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 44 h24 M14 51 h16" stroke="#1d1020" stroke-width="3.5" stroke-linecap="round"/>'] }[t];
+  if (nw) return `<svg class="gico" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="16" fill="${nw[0]}" stroke="#1d1020" stroke-width="3"/>${nw[1]}</svg>`;
   if (t === 'kb') {
     return `<svg class="gico" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="16" fill="#fff6e6" stroke="#1d1020" stroke-width="3"/><path d="M12 44 C18 30 24 50 31 36 S42 26 47 40" fill="none" stroke="#ef4b2a" stroke-width="5" stroke-linecap="round"/><g transform="rotate(40 44 22)"><rect x="38" y="6" width="12" height="28" rx="3" fill="#ffc531" stroke="#1d1020" stroke-width="2.5"/><path d="M38 34 L44 44 L50 34 Z" fill="#fff6e6" stroke="#1d1020" stroke-width="2.5" stroke-linejoin="round"/><path d="M42.5 41.5 L44 44 L45.5 41.5 Z" fill="#1d1020"/></g></svg>`;
   }
@@ -1083,7 +1095,7 @@ function rGames() {
   const el = $('games'); if (!el) return;
   el.innerHTML = Object.keys(GAMES).map(id => {
     const g = GAMES[id], price = !g.product ? 'Gratis' : owns(id) ? 'Gekocht' : APP ? priceOf(id) : 'In de app';
-    return `<button class="gtile" data-a="pick" data-g="${id}" aria-pressed="${ST.pick === id}">${gIcon(id, 52)}<span class="gtx"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small></span><span class="gprice${g.product && !owns(id) ? ' paid' : ''}">${esc(price)}</span></button>`;
+    return `<button class="gtile" data-a="pick" data-g="${id}" aria-pressed="${ST.pick === id}">${gIcon(id, 52)}<span class="gtx"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small></span><span class="gprice${g.product && !owns(id) ? ' paid' : ''}">${esc(g.test ? 'Test' : price)}</span></button>`;
   }).join('') + (APP && ST.pick === 'wvo' && !owns('wvo') ? `<button class="link gup" data-a="sheet" data-g="wvo">Rondes van 25, 40 of alle vragen? Ontgrendel voor ${esc(priceOf('wvo'))}</button>` : '');
   const nb = document.querySelector('#home [data-a=new]');
   if (nb) nb.textContent = ST.pick === 'wvo' ? 'Nieuw spel starten' : canHost(ST.pick) || !APP ? `${GAMES[ST.pick].name} starten` : `Ontgrendel voor ${priceOf(ST.pick)}`;
