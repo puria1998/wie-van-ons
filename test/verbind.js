@@ -37,7 +37,7 @@ function luister(id, peer) {
     k.on('message', (t, b) => {
       const m = lees(b); if (!m || !/^[a-z0-9]{4,20}$/.test(m.c || '')) return; let l = lijnen[m.c];
       if (m.t === 'open') {
-        if (!l) { l = lijnen[m.c] = new Lijn(x => k.publish(kanaal(id) + '/c/' + m.c, JSON.stringify(x), { qos: 1 })); l.k = k; l.on('close', () => { delete lijnen[m.c]; }); peer._e('connection', l); l.stuur({ t: 'ack' }); setTimeout(() => l._open(), 0); }
+        if (!l) { l = lijnen[m.c] = new Lijn(x => k.publish(kanaal(id) + '/c/' + m.c, JSON.stringify(x), { qos: 1 })); l.k = k; l.on('close', () => { delete lijnen[m.c]; }); peer._e('connection', l); l.stuur({ t: 'ack' }); l._open(); }
         else if (l.k === k) l.stuur({ t: 'ack' });
       } else if (l) l._ontvang(m);
     });
