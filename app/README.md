@@ -64,4 +64,6 @@ Op dezelfde golf, Bluffen en Doorgeefspel staan in de map `test/`. Ze zitten all
 
 ## Krabbel bijwerken
 
-Heeft de maker een nieuwe versie van Krabbel? Kopieer `avatar.js`, `packs.js` en `fonts/` uit zijn `www/` naar `krabbel/` en draai `python3 app/krabbel-patch.py <zijn www/index.html> krabbel/index.html`. Past een stap niet meer, dan stopt het script en zegt het welke.
+Let op: `krabbel/avatar.js` en de avatarstukken in `krabbel/index.html` zijn intussen van ons: alle zes spellen gebruiken dezelfde avatar (bewaard als `krabbel_av`, offline spelers per naam in `wvo-avs`). Neem die dus niet zomaar over uit een nieuwe versie van Krabbel.
+
+Heeft de maker een nieuwe versie van Krabbel? Kopieer `packs.js` en `fonts/` uit zijn `www/` naar `krabbel/` en draai `python3 app/krabbel-patch.py <zijn www/index.html> krabbel/index.html`. Past een stap niet meer, dan stopt het script en zegt het welke.

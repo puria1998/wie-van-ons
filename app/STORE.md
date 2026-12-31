@@ -46,14 +46,14 @@ WAT ER IN ZIT
 • 535 vragen in 16 categorieën, van Looks & lijf tot Wat als… en Op reis
 • Gratis rondes van 15 vragen. Rondes van 25, 40 of alle vragen ontgrendel je met één in-app-aankoop (eenmalig € 1,99)
 • Vragen komen niet terug zolang er nog nieuwe zijn, ook niet in het volgende potje
-• Maak je eigen avatar: kleur, haar, ogen, neus, mond en blosjes
+• Maak één keer je eigen getekende avatar, met haar, bril, hoed en meer: die heb je in elk spel
 • Strafmodus: wie de meeste stemmen krijgt, krijgt strafpunten, en wie te laat stemt krijgt een onschuldige strafopdracht
 • Een categorie met pittige 18+-vragen, die standaard uit staat
 • Offline spelen op één telefoon, handig in het vliegtuig of op vakantie: iedereen stemt om de beurt en geeft de telefoon door
 • Vrienden zonder de app doen mee via de gedeelde link in hun browser
 
 EXTRA SPEL: OP VOLGORDE (in-app-aankoop, eenmalig € 1,99)
-Je krijgt een stelling, zoals "Wie zou het eerst een tattoo laten zetten?", en zet je vrienden in de volgorde die jij vindt. Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit. Aan het eind krijgt iedereen een titel, van Favoriet van de Groep tot Eeuwige Laatste.
+Je krijgt een stelling, zoals "Wie zou het eerst een tattoo laten zetten?", en zet iedereen in de volgorde die jij vindt, ook jezelf. Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit. Aan het eind krijgt iedereen een titel, van Favoriet van de Groep tot Eeuwige Laatste.
 • Ruim 470 stellingen: leuk, pittig en pikant
 • Rondes van 10, 20 of 30 stellingen, plus eigen stellingen van de groep
 • Alleen de host koopt het spel: vrienden doen gratis mee, in de app of via de link
@@ -62,7 +62,6 @@ Je krijgt een stelling, zoals "Wie zou het eerst een tattoo laten zetten?", en z
 EXTRA SPEL: KRABBEL (in-app-aankoop, eenmalig € 1,99)
 Om de beurt krijgt iemand een geheim woord en tekent het op de telefoon. De rest ziet de tekening live verschijnen en raadt zo snel mogelijk. Hoe sneller je raadt, hoe meer punten, en wie goed tekent scoort ook. Aan het eind een winnaar en titels als Picasso, Kladschilder en Gedachtenlezer.
 • Ruim 1000 woorden in drie pakketten: Normaal, Pittig en 18+, plus eigen woorden
-• Maak je eigen getekende avatar
 • 1 tot 3 beurten per speler, 45 tot 90 seconden per beurt
 • Alleen de host koopt het spel: vrienden doen gratis mee, in de app of via de link
 • Ook op één telefoon: geef hem door aan wie tekent, de rest roept hun gok
@@ -87,13 +86,13 @@ No account or login is needed.
 
 Online play: enter a name, tap "Nieuw spel starten" and share the 4-letter code. To test with a second player, open https://puria1998.github.io/wie-van-ons/ in Safari or on a second device and join with the code.
 
-Single-device test: tap "Offline spelen op één telefoon", add two or more names, tap "Start het spel" and pass the device around.
+Single-device test: tap "Offline spelen", add two or more names, tap "Start het spel" and pass the device around.
 
 In-app purchase "Meeste Stemmen: alle rondes" (non-consumable): the free game "Meeste Stemmen" (Dutch for "Most Votes") has rounds of 15 questions. This purchase unlocks rounds of 25, 40 or all questions. On the start screen keep "Meeste Stemmen" selected and tap "Rondes van 25, 40 of alle vragen? Ontgrendel voor € 1,99", or tap 25 at "Aantal vragen" in the game settings. Only the host needs it.
 
-In-app purchase "Op Volgorde" (non-consumable): on the start screen, tap the "Op Volgorde" tile, then "Ontgrendel voor € 1,99" and buy it with a sandbox account. Only the host needs it; other players join free (in the app or the website). The game needs 3 players: to test alone after buying, keep "Op Volgorde" selected, tap "Offline spelen op één telefoon", add three names and start. "Aankopen herstellen" (on the start screen and in the purchase screen) restores the purchase.
+In-app purchase "Op Volgorde" (non-consumable): on the start screen, tap the "Op Volgorde" tile, then "Ontgrendel voor € 1,99" and buy it with a sandbox account. Only the host needs it; other players join free (in the app or the website). The game needs 3 players: to test alone after buying, keep "Op Volgorde" selected, tap "Offline spelen", add three names and start. "Aankopen herstellen" (on the start screen and in the purchase screen) restores the purchase.
 
-In-app purchase "Krabbel" (non-consumable, from version 1.1): a drawing and guessing game. On the start screen, tap the "Krabbel" tile, then "Ontgrendel voor € 1,99". After buying, "Krabbel starten" opens a room with a 4-letter code; friends join for free with "Meedoen" (in the app or on the website). To test alone: tap "Offline spelen op één telefoon" with Krabbel selected, add two names, start, tap "Ik ben [name], laat het woord zien", draw, and tap who guessed it. User-generated content in Krabbel (drawings, guesses, custom words) is only shown to players in the same room: players can block ("Blokkeer") and report ("Meld", sends an email that we handle within 24 hours) other players, the host can remove players ("Verwijder"), and names, guesses and custom words are filtered for offensive words. Krabbel connects devices peer-to-peer via the PeerJS service; nothing is stored on a server.
+In-app purchase "Krabbel" (non-consumable, from version 1.1): a drawing and guessing game. On the start screen, tap the "Krabbel" tile, then "Ontgrendel voor € 1,99". After buying, "Krabbel starten" opens a room with a 4-letter code; friends join for free with "Meedoen" (in the app or on the website). To test alone: tap "Offline spelen" with Krabbel selected, add two names, start, tap "Ik ben [name], laat het woord zien", draw, and tap who guessed it. User-generated content in Krabbel (drawings, guesses, custom words) is only shown to players in the same room: players can block ("Blokkeer") and report ("Meld", sends an email that we handle within 24 hours) other players, the host can remove players ("Verwijder"), and names, guesses and custom words are filtered for offensive words. Krabbel connects devices peer-to-peer via the PeerJS service; nothing is stored on a server.
 
 The optional "Strafmodus" (penalty mode) gives penalty points and harmless tasks, for example 10 squats or an animal sound. There is no alcohol use in the app. The 18+ question category ("Ondeugend 18+") is switched off by default and can be switched on by the host.
 
