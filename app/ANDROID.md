@@ -1,6 +1,8 @@
 # Wie van ons? op Android en Google Play
 
-**Stand 31 december 2026.** De app staat in Play Console (app-ID 4973326034222484928, persoonlijk account "Wie van ons? Vriendenspel"). Android begint **gratis**: `"androidGratis": true` in `package.json`. Alle spellen staan open en er zijn geen aankopen, dus Google toont geen adres in de winkel. Later toch betaald:
+**Stand 31 december 2026.** De app staat in Play Console (app-ID 4973326034222484928, persoonlijk account "Wie van ons? Vriendenspel"). Android begint **gratis**: `"androidGratis": true` in `package.json`. Alle spellen staan open en er zijn geen aankopen, dus Google toont geen adres in de winkel. Ingevuld en bewaard in Play Console: alle app-content, categorie (Vrije tijd), contact, winkelteksten, landen voor de gesloten test (NL, BE), testerslijst "Testers Wie van ons" en een conceptrelease. Nog te doen: afbeeldingen en app-bundel uploaden, 12 testers toevoegen, ter beoordeling insturen.
+
+Later toch betaald:
 
 1. Zet `androidGratis` op `false` en gebruik in `store-android/listing.json` de tekst `fullDescriptionBetaald`.
 2. Stel het betalingsprofiel in en maak de drie producten (zie onder).
@@ -36,7 +38,7 @@ Daarna kan de rest automatisch: zie "Automatisch uploaden".
 
 ## Antwoorden voor Play Console
 
-**Winkelvermelding** (Groeien → Winkelvermelding): teksten staan in `store-android/listing.json`. Afbeeldingen: `icon-512.png` (512 × 512, maakt de bouwstraat), `feature-graphic.png` (1024 × 500) en `phone-1.png` t/m `phone-8.png` (1080 × 2160). De feature graphic en de screenshots staan niet in git (te groot voor de webeditor); je krijgt ze los en uploadt ze één keer in Play Console.
+**Winkelvermelding** (Groeien → Winkelvermelding): teksten staan in `store-android/listing.json`. Afbeeldingen: `icon-512.png` (512 × 512, maakt de bouwstraat), `feature-graphic.png` (1024 × 500) en `phone-1.png` t/m `phone-8.png` (1080 × 1920, Play eist nu 9:16). De feature graphic en de screenshots staan niet in git (te groot voor de webeditor); je krijgt ze los en uploadt ze één keer in Play Console.
 - App-naam: Wie van ons? Vriendenspel
 - Korte beschrijving: Partyspellen over elkaar: stem stiekem, zet op volgorde en teken met vrienden.
 - Categorie: Game → Casual. Tags: Party, Trivia, Tekenen (wat Play aanbiedt).
