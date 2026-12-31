@@ -7,7 +7,7 @@ De app heet **Wie van ons?** (in de App Store: Wie van ons? Vriendenspel) en hee
 - **Op Volgorde**: eenmalige in-app-aankoop van € 1,99.
 - **Krabbel** (vanaf versie 1.1): tekenen en raden, eenmalige in-app-aankoop van € 1,99 met alle woordpakketten. Krabbel is gemaakt door een vriend (github.com/martijnroel294-cmd/Krabbel) en staat in de map `krabbel/` met een eigen pagina, eigen stijl en een rechtstreekse verbinding tussen de telefoons (PeerJS).
 
-Alleen wie een spel start (de host) heeft een aankoop nodig; de rest doet gratis mee, in de app of via de website. Op de website is Meeste Stemmen helemaal gratis (ook de lange rondes); Op Volgorde en Krabbel kun je daar niet zelf starten, wel meedoen.
+Alleen wie een spel start (de host) heeft een aankoop nodig; de rest doet gratis mee, in de app of via de website. Op de website staan alle zes spellen gratis open, ook om zelf te starten (sinds 31 december 2026).
 
 Verschillen met de website:
 - Strafmodus (strafpunten en onschuldige opdrachten) in plaats van het drankspel. Apple weigert drankspel-apps.

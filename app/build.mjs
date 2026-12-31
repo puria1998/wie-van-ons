@@ -71,8 +71,7 @@ if (platform === 'ios' && pkg.testspellen) {
   for (const f of ['data.js', 'spel.js', 'verbind.js']) fs.copyFileSync(path.join(root, 'test', f), path.join(dst, f));
   let t = fs.readFileSync(path.join(root, 'test/index.html'), 'utf8');
   for (const [a, b] of [
-    ['<script src="../krabbel/avatar.js"></script>', '<script src="../native.js"></script>\n<script src="../krabbel/avatar.js"></script>'],
-    ['<main>\n', '<main>\n  <a class="wvo-back" href="../index.html">‹ Alle spellen</a>\n']
+    ['<script src="../krabbel/avatar.js"></script>', '<script src="../native.js"></script>\n<script src="../krabbel/avatar.js"></script>']
   ]) { must(t.includes(a), `"${a.trim()}" niet gevonden in test/index.html`); t = t.replace(a, b); }
   fs.writeFileSync(path.join(dst, 'index.html'), t);
   const home = path.join(www, 'index.html');

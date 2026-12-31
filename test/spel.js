@@ -260,7 +260,7 @@ const krabbels = [ // tekeningen van de testspelers
 // ---------- Verbinding ----------
 const me = { id: ss.get('wvotest_id') || 'p' + rid(), k: ss.get('wvotest_k') || rid() + rid() };
 ss.set('wvotest_id', me.id); ss.set('wvotest_k', me.k);
-let naam = (APP && ls.get('wvo-name')) || ls.get('wvotest_naam') || ls.get('krabbel_name') || ls.get('wvo-name') || '';
+let naam = ((APP || VRAAG.get('go') || VRAAG.get('join')) && ls.get('wvo-name')) || ls.get('wvotest_naam') || ls.get('krabbel_name') || ls.get('wvo-name') || '';
 let mijnAv = AV.sanitize(js(ls.get('wvotest_av')) || js(ls.get('krabbel_av'))) || AV.random();
 let isHost = false, code = null, peer = null, lijnen = {}, DR = {}, V = null, sch = null, klok = 0, plan = {}, hc = null, laatst = 0, probeer = 0, dicht = false, wake = null;
 const PRE = 'wvotest-';
@@ -449,7 +449,7 @@ function lobby() {
 }
 function dobbel() { mijnAv = AV.random(); ls.set('wvotest_av', JSON.stringify(mijnAv)); if (V) stuur({ k: 'ik', av: mijnAv }); else start(); }
 async function deel() {
-  const url = (APP ? WEB : location.origin + location.pathname) + '#' + V.code, text = 'Doe mee met Wie van ons? (testversie). Kamercode: ' + V.code;
+  const url = (APP ? WEB : location.origin + location.pathname) + '#' + V.code, text = 'Doe mee met Wie van ons? Kamercode: ' + V.code;
   try { if (navigator.share) { await navigator.share({ title: 'Wie van ons?', text, url }); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(text + '\n' + url); say('Uitnodiging gekopieerd.'); } catch (e) { say(url); }
 }
@@ -598,7 +598,7 @@ async function strip(kt) {
 }
 
 // ---------- Start ----------
-const thuis = () => { if (APP) location.href = '../index.html'; else start(); };
+const thuis = () => { location.href = '../index.html'; };
 let beginCode = ((location.hash.match(/^#([A-Za-z]{4})$/) || [])[1] || VRAAG.get('join') || '').toUpperCase();
 function start() {
   V = null; sch = null; document.body.classList.remove('ingame'); logo.textContent = 'Wie van ons?';
@@ -607,15 +607,13 @@ function start() {
   const a = avEl(mijnAv, 84, 'button'); a.setAttribute('aria-label', 'Andere avatar'); a.onclick = dobbel;
   const ga = f => async () => { if (!naam) { say('Vul eerst je naam in.'); n.focus(); return; } if (rude(naam)) { say('Kies een andere naam.'); return; } app.querySelectorAll('.btn').forEach(b => { b.disabled = true; }); try { await f(); } catch (e) { say(foutTekst(e)); code = null; } if (!V) app.querySelectorAll('.btn').forEach(b => { b.disabled = false; }); };
   const mee1 = ga(() => meedoen(c.value)); c.onkeydown = e => { if (e.key === 'Enter') mee1(); };
-  const kr = h('a', 'Krabbel openen', 'btn mint mid'); kr.href = 'krabbel.html'; kr.style.textDecoration = 'none';
   const oud = js(ss.get('wvotest_host'));
   app.replaceChildren(...[
     card('sun', h('div', null, 'me', a, h('div', null, 'side', h('h2', 'Jouw speler'), n)), mut('Tik op je avatar voor een andere.')),
     oud && nu() - oud.at < 7200000 ? card('mint', h('h2', 'Je had nog een kamer open'), btn('Ga verder in kamer ' + oud.S.code, ga(() => maak(oud.S)), 'sun')) : null,
     card('', h('h2', 'Doe mee'), mut('Heeft iemand een kamercode? Vul hem hier in.'), c, btn('Meedoen', mee1)),
     card('sky', h('h2', 'Drie nieuwe spellen'), ...Object.values(SP).map(s => h('p', null, '', h('b', s.naam), ' · ' + s.sub)), btn('Kamer maken', ga(() => maak()), 'sun')),
-    APP ? null : card('mint', h('h2', 'Krabbel'), h('p', 'Tekenen en raden. In deze testversie kun je gratis zelf een spel starten.'), kr),
-    h('p', 'Dit is een testversie. Loopt er iets vast of duurt iets te lang? Onthoud welk spel en welke stap.', 'mut mid')].filter(Boolean));
+    h('p', 'Deze spellen zijn nieuw. Loopt er iets vast of duurt iets te lang? Onthoud welk spel en welke stap.', 'mut mid')].filter(Boolean));
   return ga;
 }
 if (VRAAG.get('go') || VRAAG.get('join')) { ss.set('wvotest_kamer', null); ss.set('wvotest_host', null); } // nieuw begin vanaf het beginscherm

@@ -296,7 +296,7 @@ async function joinGame(raw, resume) {
   setStatus('');
   if (!g || (resume && Date.now() - (g.updated || 0) > 6 * 3600e3)) {
     ls.del('wvo-code');
-    if (!resume) toast(`Spel ${code} niet gevonden. Klopt de code?`);
+    if (!resume) toast(`Spel ${code} niet gevonden. Klopt de code, en heb je hierboven het goede spel gekozen?`);
   } else await enter(code, g);
   homeButtons(true);
 }
@@ -963,18 +963,19 @@ function rOffQ(g) {
 /* Meeste Stemmen is gratis met rondes van 15 vragen; langere rondes (25, 40, alles) ontgrendel je één keer in de app.
    Extra spellen zoals Op Volgorde en Krabbel koop je ook één keer. Alleen de host heeft een aankoop nodig, de rest doet gratis mee.
    Krabbel (tekenen en raden) heeft een eigen pagina in de map krabbel/; de startpagina stuurt je daarheen.
-   Op de website is Meeste Stemmen helemaal gratis; een betaald spel start je daar niet zelf, maar meedoen met een code kan wel. */
+   Op de website staan alle spellen gratis open, ook om zelf te starten. */
 const GAMES = {
   wvo: { name: 'Meeste Stemmen', sub: 'Stem stiekem op wie het best bij de vraag past', min: 2, full: 'io.github.puria1998.wievanons.meestestemmen', price: '€ 1,99', tag: 'alle rondes' },
   ov: { name: 'Op Volgorde', sub: 'Zet je vrienden op volgorde, van meest naar minst', min: 3, product: 'io.github.puria1998.wievanons.opvolgorde', price: '€ 1,99', tag: 'geen genade' },
   kb: { name: 'Krabbel', sub: 'Teken en raad wat je vrienden krabbelen', min: 2, product: 'io.github.puria1998.wievanons.krabbel', price: '€ 1,99', tag: 'teken of verlies', page: 'krabbel/index.html' }
 };
-/* Nieuwe spellen om te testen. Alleen zichtbaar in de TestFlight-app: app/build.mjs zet WVO_NIEUW aan ("testspellen" in app/package.json).
+/* Nieuwe spellen: op de website altijd, in de app alleen in de TestFlight-versie (app/build.mjs zet WVO_NIEUW aan, "testspellen" in app/package.json).
    De pagina's staan in de map test/ en komen in de app in nieuw/. */
-if (APP && window.WVO_NIEUW) Object.assign(GAMES, {
-  golf: { name: 'Op dezelfde golf', sub: 'Eén hint, waar zit het?', min: 2, test: true, page: 'nieuw/index.html' },
-  bluf: { name: 'Bluffen', sub: 'Verzin iets en lieg overtuigend', min: 2, test: true, page: 'nieuw/index.html' },
-  door: { name: 'Doorgeefspel', sub: 'Eén zin gaat rond en ontspoort', min: 3, test: true, page: 'nieuw/index.html' }
+const NIEUW = APP ? 'nieuw/index.html' : 'test/index.html';
+if (!APP || window.WVO_NIEUW) Object.assign(GAMES, {
+  golf: { name: 'Op dezelfde golf', sub: 'Eén hint, waar zit het?', min: 2, test: true, page: NIEUW },
+  bluf: { name: 'Bluffen', sub: 'Verzin iets en lieg overtuigend', min: 2, test: true, page: NIEUW },
+  door: { name: 'Doorgeefspel', sub: 'Eén zin gaat rond en ontspoort', min: 3, test: true, page: NIEUW }
 });
 const gType = g => (g && g.type === 'ov' ? 'ov' : 'wvo');
 const qCount = g => (gType(g) === 'ov' ? (g.stmts || []).length : g.order.length);
@@ -982,7 +983,7 @@ const ST = { pick: GAMES[ls.get('wvo-pick')] ? ls.get('wvo-pick') : 'wvo', owned
 const prodOf = t => (GAMES[t] ? GAMES[t].product || GAMES[t].full : null);
 const gameOf = product => Object.keys(GAMES).find(k => prodOf(k) === product);
 const owns = t => ST.owned.has(t);
-const canHost = t => t === 'wvo' || (APP && (owns(t) || !!GAMES[t].test));
+const canHost = t => !APP || t === 'wvo' || owns(t) || !!GAMES[t].test;
 /* Rondes van meer dan 15 vragen: op de website altijd, in de app na de aankoop. */
 const allRounds = () => !APP || owns('wvo');
 const lockedCount = c => !allRounds() && c !== 15;
@@ -1072,7 +1073,7 @@ function rSheet() {
 <button class="btn" data-a="buy" data-g="${t}"${ST.busy ? ' disabled' : ''}>${ST.busy ? 'Even geduld…' : `${t === 'wvo' ? 'Ontgrendel' : 'Koop'} voor ${esc(priceOf(t))}`}</button>
 <button class="btn alt" data-a="restore"${ST.busy ? ' disabled' : ''}>Aankopen herstellen</button>`;
   } else {
-    h += `<p class="small">Dit spel start je in de iPhone-app van Wie van ons?. Start een vriend het spel in de app? Dan kun je hier gewoon meedoen met zijn spelcode, gratis.</p>`;
+    h += `<p class="small">Dit spel is hier gratis te spelen.</p>`;
   }
   h += `<button class="link" data-a="sheetclose">${APP ? 'Niet nu' : 'Oké'}</button></div>`;
   el.innerHTML = h; el.hidden = false;
@@ -1094,11 +1095,11 @@ function gIcon(t, size) {
 function rGames() {
   const el = $('games'); if (!el) return;
   el.innerHTML = Object.keys(GAMES).map(id => {
-    const g = GAMES[id], price = !g.product ? 'Gratis' : owns(id) ? 'Gekocht' : APP ? priceOf(id) : 'In de app';
-    return `<button class="gtile" data-a="pick" data-g="${id}" aria-pressed="${ST.pick === id}">${gIcon(id, 52)}<span class="gtx"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small></span><span class="gprice${g.product && !owns(id) ? ' paid' : ''}">${esc(g.test ? 'Test' : price)}</span></button>`;
+    const g = GAMES[id], price = !g.product || !APP ? 'Gratis' : owns(id) ? 'Gekocht' : priceOf(id);
+    return `<button class="gtile" data-a="pick" data-g="${id}" aria-pressed="${ST.pick === id}">${gIcon(id, 52)}<span class="gtx"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small></span><span class="gprice${APP && g.product && !owns(id) ? ' paid' : ''}">${esc(!g.test ? price : APP ? 'Test' : 'Nieuw')}</span></button>`;
   }).join('') + (APP && ST.pick === 'wvo' && !owns('wvo') ? `<button class="link gup" data-a="sheet" data-g="wvo">Rondes van 25, 40 of alle vragen? Ontgrendel voor ${esc(priceOf('wvo'))}</button>` : '');
   const nb = document.querySelector('#home [data-a=new]');
-  if (nb) nb.textContent = ST.pick === 'wvo' ? 'Nieuw spel starten' : canHost(ST.pick) || !APP ? `${GAMES[ST.pick].name} starten` : `Ontgrendel voor ${priceOf(ST.pick)}`;
+  if (nb) nb.textContent = ST.pick === 'wvo' ? 'Nieuw spel starten' : canHost(ST.pick) ? `${GAMES[ST.pick].name} starten` : `Ontgrendel voor ${priceOf(ST.pick)}`;
   if (GAMES[ST.pick].page) homeButtons(true); else if (!S.ready) homeButtons(false);
   const rs = $('restoreBtn'); if (rs) rs.hidden = !(APP && window.WVO_STORE);
 }
