@@ -4,14 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacybeleid · Wie van ons?</title>
-<meta name="theme-color" content="#ffd23f">
+<meta name="theme-color" content="#FFF6E6">
+<link rel="icon" href="icoon.svg">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#221128);--ink:light-dark(#1d1020,#fff1d6);--card:light-dark(#fff,#341f3b);--soft:light-dark(#57455a,#d3c4d4)}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.55 system-ui,-apple-system,sans-serif}
-main{max-width:680px;margin:0 auto;padding:24px 16px 48px}
-.card{background:var(--card);border:3px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 var(--ink);padding:20px 22px;margin:0 0 18px}
-h1{font-size:34px;line-height:1.1;margin:0 0 6px}h2{font-size:21px;margin:22px 0 6px}h2:first-child{margin-top:0}
-p,li{margin:6px 0}small{color:var(--soft)}a{color:inherit;font-weight:700}
+@font-face{font-family:"Erica One";src:url(krabbel/fonts/erica-one.ttf) format("truetype");font-display:swap}
+@font-face{font-family:"Outfit";font-weight:400 600;src:url(krabbel/fonts/outfit-regular.ttf) format("truetype");font-display:swap}
+@font-face{font-family:"Outfit";font-weight:700 900;src:url(krabbel/fonts/outfit-bold.ttf) format("truetype");font-display:swap}
+:root{color-scheme:light;--ink:#1D1B1A;--mut:#6B6257}
+*{box-sizing:border-box}
+body{margin:0;background:#FFF6E6 radial-gradient(#EADBC0 1.3px,transparent 1.7px) 0 0/22px 22px;color:var(--ink);font:400 17px/1.5 Outfit,system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:24px 18px 48px}
+.card{background:#FFFDF8;border:3px solid var(--ink);border-radius:20px;box-shadow:5px 6px 0 var(--ink);padding:18px 20px;margin:14px 0 22px}
+h1,h2{font-family:"Erica One","Arial Black",sans-serif;font-weight:400}
+h1{font-size:36px;line-height:1.05;margin:0 0 8px;text-shadow:3px 3px 0 #FFC531}h2{font-size:21px;line-height:1.2;margin:24px 0 6px}h2:first-child{margin-top:0}
+p,li{margin:6px 0}ul,ol{padding-left:22px}small{color:var(--mut);font-size:15px}a{color:inherit;font-weight:700}
 </style>
 </head>
 <body>
@@ -24,8 +30,8 @@ p,li{margin:6px 0}small{color:var(--soft)}a{color:inherit;font-weight:700}
 <h2>Welke gegevens gebruikt het spel?</h2>
 <ul>
 <li><b>Bijnaam</b> die je zelf invult.</li>
-<li><b>Avatar</b>: de kleur en het gezicht dat je kiest.</li>
-<li><b>Stemmen</b>: op wie je stemde bij elke vraag (Meeste Stemmen) of in welke volgorde je je vrienden zette (Op Volgorde).</li>
+<li><b>Avatar</b>: het getekende gezicht dat je kiest. Je gebruikt in alle spellen dezelfde.</li>
+<li><b>Stemmen</b>: op wie je stemde bij elke vraag (Meeste Stemmen) of in welke volgorde je de groep zette (Op Volgorde).</li>
 <li><b>Eigen stellingen</b> die je bij Op Volgorde zelf toevoegt.</li>
 <li><b>Tekeningen, gokken en eigen woorden</b> bij Krabbel.</li>
 <li><b>Een willekeurige spelerscode</b> die de app zelf maakt, zodat het spel weet welke stemmen van jou zijn. Die code zegt niets over wie je bent.</li>
@@ -43,7 +49,7 @@ p,li{margin:6px 0}small{color:var(--soft)}a{color:inherit;font-weight:700}
 <h2>Aankopen in de app</h2>
 <p>Extra's, zoals de spellen Op Volgorde en Krabbel en de lange rondes van Meeste Stemmen, koop je in de app: op een iPhone via Apple (App Store), op Android via Google Play. Apple of Google handelt de betaling af; wij krijgen geen naam, e-mailadres of betaalgegevens te zien. De app vraagt alleen aan je telefoon wat er op jouw Apple- of Google-account gekocht is, en onthoudt dat op je telefoon.</p>
 <h2>Website</h2>
-<p>De website staat op GitHub Pages. Die laadt ook lettertypes van Google Fonts en de verbindingsbibliotheken via jsDelivr of unpkg. Die diensten zien daarbij, zoals elke website, je IP-adres. De app heeft die bestanden ingebouwd en gebruikt die diensten niet.</p>
+<p>De website staat op GitHub Pages. Die laadt ook de verbindingsbibliotheken via jsDelivr of unpkg. Die diensten zien daarbij, zoals elke website, je IP-adres. De app heeft die bestanden ingebouwd en gebruikt die diensten niet.</p>
 <h2>Wat we niet doen</h2>
 <ul>
 <li>Geen accounts, geen advertenties, geen analysediensten en geen tracking.</li>

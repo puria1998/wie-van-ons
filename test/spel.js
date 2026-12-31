@@ -260,8 +260,9 @@ const krabbels = [ // tekeningen van de testspelers
 // ---------- Verbinding ----------
 const me = { id: ss.get('wvotest_id') || 'p' + rid(), k: ss.get('wvotest_k') || rid() + rid() };
 ss.set('wvotest_id', me.id); ss.set('wvotest_k', me.k);
-let naam = ((APP || VRAAG.get('go') || VRAAG.get('join')) && ls.get('wvo-name')) || ls.get('wvotest_naam') || ls.get('krabbel_name') || ls.get('wvo-name') || '';
-let mijnAv = AV.sanitize(js(ls.get('wvotest_av')) || js(ls.get('krabbel_av'))) || AV.random();
+// Naam en avatar zijn dezelfde als in de andere spellen van Wie van ons?
+let naam = ls.get('wvo-name') || ls.get('wvotest_naam') || ls.get('krabbel_name') || '';
+let mijnAv = AV.load();
 let isHost = false, code = null, peer = null, lijnen = {}, DR = {}, V = null, sch = null, klok = 0, plan = {}, hc = null, laatst = 0, probeer = 0, dicht = false, wake = null;
 const PRE = 'wvotest-';
 const nieuwePeer = id => new Promise((ok, nee) => {
@@ -430,9 +431,9 @@ function lobby() {
   out.push(card('sun mid', h('div', 'Kamercode', 'mut'), h('div', V.code, 'code'), mut(APP ? 'De rest vult deze code in de app in, of doet mee via je uitnodiging.' : 'De rest opent dezelfde link en vult deze code in.'), btn('Deel de uitnodiging', deel, 'alt')));
   const l = card('', h('h2', `Spelers (${V.players.length})`));
   V.players.forEach(p => {
-    const a = p.id === V.ik ? avEl(p.av, 44, 'button') : avEl(p.av, 44); if (p.id === V.ik) { a.setAttribute('aria-label', 'Andere avatar'); a.onclick = dobbel; }
+    const a = p.id === V.ik ? avEl(p.av, 44, 'button') : avEl(p.av, 44); if (p.id === V.ik) { a.setAttribute('aria-label', 'Pas je avatar aan'); a.onclick = () => kiesAv(); }
     const rij = h('div', null, 'row' + (p.off ? ' off' : ''), h('div', null, 'who', a, h('span', p.name + (p.id === V.host ? ' (host)' : '') + (p.id === V.ik ? ' (jij)' : '') + (p.off ? ' · weg' : ''), 'nm')));
-    if (p.id === V.ik) rij.append(mini('Andere avatar', dobbel)); else if (host) rij.append(mini('Verwijder', () => stuur({ k: 'weg', id: p.id }))); l.append(rij);
+    if (p.id === V.ik) rij.append(mini('Pas aan', () => kiesAv())); else if (host) rij.append(mini('Verwijder', () => stuur({ k: 'weg', id: p.id }))); l.append(rij);
   });
   if (host) l.append(btn('Testspeler toevoegen', () => stuur({ k: 'bot' }), 'alt'), mut('Alleen aan het testen? Een testspeler doet vanzelf mee.')); out.push(l);
   if (!host) { out.push(card('sky', h('h2', s.naam), h('p', s.uitleg)), h('p', 'Wachten op de host…', 'hand mid'), h('div', null, 'foot', mini('Kamer verlaten', () => { stop(); thuis(); }))); return { nodes: out }; }
@@ -447,7 +448,7 @@ function lobby() {
   out.push(btn('Start ' + s.naam, () => stuur({ k: 'start' }), '', n < s.min)); if (n < s.min) out.push(h('p', `Je hebt minstens ${s.min} spelers nodig.`, 'mut mid'));
   out.push(h('div', null, 'foot', mini('Kamer sluiten', () => { if (confirm('De kamer sluiten voor iedereen?')) { stop(); thuis(); } }))); return { nodes: out };
 }
-function dobbel() { mijnAv = AV.random(); ls.set('wvotest_av', JSON.stringify(mijnAv)); if (V) stuur({ k: 'ik', av: mijnAv }); else start(); }
+function kiesAv(knop) { AV.edit({ av: mijnAv, title: 'Jouw avatar', done: av => { mijnAv = AV.save(av); if (V) stuur({ k: 'ik', av: mijnAv }); else if (knop) knop.innerHTML = AV.svg(mijnAv); } }); }
 async function deel() {
   const url = (APP ? WEB : location.origin + location.pathname) + '#' + V.code, text = 'Doe mee met Wie van ons? Kamercode: ' + V.code;
   try { if (navigator.share) { await navigator.share({ title: 'Wie van ons?', text, url }); return; } } catch (e) { return; }
@@ -602,14 +603,14 @@ const thuis = () => { location.href = '../index.html'; };
 let beginCode = ((location.hash.match(/^#([A-Za-z]{4})$/) || [])[1] || VRAAG.get('join') || '').toUpperCase();
 function start() {
   V = null; sch = null; document.body.classList.remove('ingame'); logo.textContent = 'Wie van ons?';
-  const n = h('input'); n.type = 'text'; n.placeholder = 'Je naam'; n.maxLength = 16; n.value = naam; n.autocomplete = 'nickname'; n.setAttribute('aria-label', 'Je naam'); n.oninput = () => { naam = n.value.trim(); ls.set('wvotest_naam', naam); };
+  const n = h('input'); n.type = 'text'; n.placeholder = 'Je naam'; n.maxLength = 16; n.value = naam; n.autocomplete = 'nickname'; n.setAttribute('aria-label', 'Je naam'); n.oninput = () => { naam = n.value.trim(); ls.set('wvo-name', naam); ls.set('krabbel_name', naam); };
   const c = h('input'); c.type = 'text'; c.placeholder = 'Kamercode (4 letters)'; c.maxLength = 4; c.style.textTransform = 'uppercase'; c.autocapitalize = 'characters'; c.autocomplete = 'off'; c.setAttribute('aria-label', 'Kamercode'); c.value = beginCode;
-  const a = avEl(mijnAv, 84, 'button'); a.setAttribute('aria-label', 'Andere avatar'); a.onclick = dobbel;
+  const a = avEl(mijnAv, 84, 'button'); a.setAttribute('aria-label', 'Pas je avatar aan'); a.onclick = () => kiesAv(a);
   const ga = f => async () => { if (!naam) { say('Vul eerst je naam in.'); n.focus(); return; } if (rude(naam)) { say('Kies een andere naam.'); return; } app.querySelectorAll('.btn').forEach(b => { b.disabled = true; }); try { await f(); } catch (e) { say(foutTekst(e)); code = null; } if (!V) app.querySelectorAll('.btn').forEach(b => { b.disabled = false; }); };
   const mee1 = ga(() => meedoen(c.value)); c.onkeydown = e => { if (e.key === 'Enter') mee1(); };
   const oud = js(ss.get('wvotest_host'));
   app.replaceChildren(...[
-    card('sun', h('div', null, 'me', a, h('div', null, 'side', h('h2', 'Jouw speler'), n)), mut('Tik op je avatar voor een andere.')),
+    card('sun', h('div', null, 'me', a, h('div', null, 'side', h('h2', 'Jouw speler'), n)), btn('Pas je avatar aan', () => kiesAv(a), 'alt')),
     oud && nu() - oud.at < 7200000 ? card('mint', h('h2', 'Je had nog een kamer open'), btn('Ga verder in kamer ' + oud.S.code, ga(() => maak(oud.S)), 'sun')) : null,
     card('', h('h2', 'Doe mee'), mut('Heeft iemand een kamercode? Vul hem hier in.'), c, btn('Meedoen', mee1)),
     card('sky', h('h2', 'Drie nieuwe spellen'), ...Object.values(SP).map(s => h('p', null, '', h('b', s.naam), ' · ' + s.sub)), btn('Kamer maken', ga(() => maak()), 'sun')),

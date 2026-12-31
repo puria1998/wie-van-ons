@@ -76,18 +76,18 @@ window.WVO_APP = 1;
   if (ANDROID && App) {
     App.addListener('backButton', function () {
       var vis = function (sel) { var el = document.querySelector(sel); return el && !el.hidden && el.offsetParent !== null ? el : null; };
+      var kav = vis('.kav [data-kav=annuleer]');
+      if (kav) { kav.click(); return; }
       if (/\/krabbel\//.test(location.pathname)) {
-        /* Krabbel: avatarmaker of uitleg sluiten, op het startscherm terug naar alle spellen, in een kamer naar de achtergrond. */
+        /* Krabbel: uitleg sluiten, op het startscherm terug naar alle spellen, in een kamer naar de achtergrond. */
         var byText = function (sel, re) { return [].slice.call(document.querySelectorAll(sel)).filter(function (b) { return b.offsetParent !== null && re.test(b.textContent.trim()); })[0]; };
-        var cancel = document.querySelector('.editor') && byText('.editor button', /^Annuleer$/);
-        if (cancel) { cancel.click(); return; }
         if (document.querySelector('input[placeholder^="Kamercode"]')) { location.href = '../index.html'; return; }
         var terug = byText('#app button', /^Terug$/);
         if (terug && !document.body.classList.contains('ingame')) { terug.click(); return; }
         App.minimizeApp();
         return;
       }
-      var close = vis('#sheet:not([hidden]) [data-a=sheetclose]') || vis('#avedit:not([hidden]) [data-a=avclose]') || vis('#avedit:not([hidden]) [data-a=avdone]');
+      var close = vis('#sheet:not([hidden]) [data-a=sheetclose]');
       if (close) { close.click(); return; }
       App.minimizeApp();
     });

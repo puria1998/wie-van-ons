@@ -1,49 +1,11 @@
-const FACE_COLORS = ['#ff6b6b','#4dabf7','#ffa94d','#f783ac','#20c997','#9775fa','#74c0fc','#ff922b','#63e6be','#e599f7','#a9e34b','#ff8787'];
 function hashStr(s) {
   let h = 2166136261;
   for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return h >>> 0;
 }
-function faceParts(seed, o = {}) {
-  const h = hashStr(seed);
-  const p = (n, s) => (h >>> s) % n;
-  return {
-    col: o.col || FACE_COLORS[p(FACE_COLORS.length, 0)],
-    hair: o.hair ?? p(6, 4), eyes: o.eyes ?? p(4, 8), nose: o.nose ?? p(3, 11),
-    mouth: o.mouth ?? p(4, 14), cheeks: o.cheeks ?? p(2, 17)
-  };
-}
-function faceInner(seed, o = {}) {
-  const f = faceParts(seed, o), k = '#1d1020';
-  const st = `stroke="${k}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"`;
-  const back = f.hair === 3 ? `<circle cx="32" cy="9" r="8" fill="${k}"/>`
-    : f.hair === 4 ? `<circle cx="17" cy="16" r="8" fill="${k}"/><circle cx="32" cy="10" r="9" fill="${k}"/><circle cx="47" cy="16" r="8" fill="${k}"/>` : '';
-  const front = f.hair === 1 ? `<path d="M25 13 q3 -9 7 -1 q3 -8 7 1" fill="none" ${st}/>`
-    : f.hair === 2 ? `<path d="M8.5 31 a23.5 23.5 0 0 1 47 0 q-12 -9 -23.5 -7 q-12 -2 -23.5 7z" fill="${k}"/>`
-    : f.hair === 5 ? `<path d="M10 27 q22 -12 44 0" fill="none" stroke="${k}" stroke-width="6" stroke-linecap="round"/>` : '';
-  const eyes = [
-    `<circle cx="24" cy="31" r="3.4" fill="${k}"/><circle cx="40" cy="31" r="3.4" fill="${k}"/>`,
-    `<circle cx="24" cy="30" r="6.5" fill="#fff" ${st} stroke-width="2.5"/><circle cx="40" cy="30" r="6.5" fill="#fff" ${st} stroke-width="2.5"/><circle cx="25.5" cy="31" r="3" fill="${k}"/><circle cx="41.5" cy="31" r="3" fill="${k}"/>`,
-    `<path d="M19 32 h10 M35 32 h10" ${st}/>`,
-    `<circle cx="24" cy="31" r="3.4" fill="${k}"/><path d="M35 32 q5 -5 10 0" fill="none" ${st}/>`
-  ][f.eyes];
-  const nose = [
-    `<ellipse cx="32" cy="39" rx="3" ry="2.6" fill="rgba(0,0,0,.2)"/>`,
-    `<ellipse cx="32" cy="39" rx="5" ry="4" fill="rgba(0,0,0,.14)" ${st} stroke-width="2.5"/>`,
-    `<ellipse cx="32" cy="39.5" rx="8.5" ry="6.5" fill="rgba(0,0,0,.12)" ${st} stroke-width="2.5"/>`
-  ][f.nose];
-  const mouth = [
-    `<path d="M25 49 q7 6 14 0" fill="none" ${st}/>`,
-    `<path d="M24 48 q8 10 16 0z" fill="${k}" ${st} stroke-width="2"/>`,
-    `<path d="M27 50 h10" ${st}/>`,
-    `<ellipse cx="32" cy="50.5" rx="3.2" ry="3.8" fill="${k}"/>`
-  ][f.mouth];
-  const cheeks = f.cheeks ? `<circle cx="16" cy="42" r="3.6" fill="#ff4d79" opacity=".45"/><circle cx="48" cy="42" r="3.6" fill="#ff4d79" opacity=".45"/>` : '';
-  return `${back}<circle cx="32" cy="34" r="24" fill="${f.col}" stroke="${k}" stroke-width="3"/>${front}${cheeks}${eyes}${nose}${mouth}`;
-}
-function face(seed, o, cls = '') {
-  return `<svg class="face ${cls}" viewBox="0 0 64 64" aria-hidden="true">${faceInner(seed, o || {})}</svg>`;
-}
+/* Avatars komen uit krabbel/avatar.js: één avatar die in alle zes spellen dezelfde is. */
+const KA = window.KrabbelAvatar;
+function face(av, cls = '') { return KA.svg(av, 0, 'face ' + cls); }
 {
 /* In de App Store-app (window.WVO_APP) is het drankspel een strafmodus en staat 18+ standaard uit. De website blijft zoals hij is. */
 const APP = !!window.WVO_APP;
@@ -94,10 +56,11 @@ function genCode() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let c = ''; for (let 
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function hashCode() { const m = location.hash.match(/^#([A-Za-z]{4})$/); return m ? m[1].toUpperCase() : null; }
 function setHash(code) { try { history.replaceState(null, '', code ? '#' + code : location.pathname + location.search); } catch {} }
+const saveName = () => { ls.set('wvo-name', S.name); ls.set('krabbel_name', S.name); };
 function needName() {
   S.name = $('name').value.trim();
   if (!S.name) { toast('Vul eerst je naam in'); $('name').focus(); return false; }
-  ls.set('wvo-name', S.name); return true;
+  saveName(); return true;
 }
 let rt = 0;
 function schedule() { if (!rt) rt = setTimeout(() => { rt = 0; try { render(); } catch (e) { console.error(e); } }, 20); }
@@ -127,7 +90,7 @@ function tick() {
   const key = qKey(g), left = timeLeft(g);
   const n = $('tnum'), b = $('tbar');
   if (n) { n.textContent = Math.ceil(left / 1000); n.parentNode.classList.toggle('low', left <= 5000); }
-  if (b) b.style.width = (left / LIMIT) * 100 + '%';
+  if (b) { b.style.width = (left / LIMIT) * 100 + '%'; b.parentNode.classList.toggle('low', left <= 5000); }
   if (left > 0) return;
   if (S.upKey !== key) { S.upKey = key; schedule(); }
   if (S.tKey !== key) {
@@ -248,6 +211,8 @@ async function findGame(code) {
   await openBroker(here);
   return null;
 }
+/* Binnengekomen via een gedeelde link: een kaart bovenaan, zodat je niet langs alle spellen hoeft te scrollen. */
+function invited(code) { S.inv = code; $('inviteCode').textContent = code || ''; $('invite').hidden = !code; }
 async function connect(resume) {
   setStatus('Verbinden…');
   if (navigator.onLine === false) setStatus('Geen internet. Offline spelen op één telefoon kan wel.', true);
@@ -258,9 +223,9 @@ async function connect(resume) {
   setStatus('');
   const hc = hashCode();
   if (hc) {
-    $('codeIn').value = hc;
-    if ($('name').value.trim()) joinGame(hc);
-    else { setStatus('Vul je naam in en tik op Meedoen.'); $('name').focus(); }
+    invited(hc);
+    if ($('name').value.trim()) joinGame(hc, false, true);
+    else $('name').focus();
   } else if (resume) joinGame(resume, true);
 }
 
@@ -285,11 +250,12 @@ async function createGame() {
   await enter(code, g, true);
   setStatus(''); homeButtons(true);
 }
-async function joinGame(raw, resume) {
+/* link: de code komt uit een gedeelde link van Meeste Stemmen of Op Volgorde, dus niet naar de pagina van een ander spel. */
+async function joinGame(raw, resume, link) {
   const code = String(raw || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
   if (code.length !== 4) { if (!resume) toast('Een spelcode heeft 4 letters'); return; }
   if (!resume && !needName()) return;
-  if (!resume && GAMES[ST.pick].page) { goPage(ST.pick, 'join=' + code); return; }
+  if (!resume && !link && GAMES[ST.pick].page) { goPage(ST.pick, 'join=' + code); return; }
   if (resume && !$('name').value.trim()) { ls.del('wvo-code'); return; }
   S.name = $('name').value.trim();
   if (!S.ready) { toast('Nog geen verbinding. Even geduld…'); return; }
@@ -298,7 +264,7 @@ async function joinGame(raw, resume) {
   setStatus('');
   if (!g || (resume && Date.now() - (g.updated || 0) > 6 * 3600e3)) {
     ls.del('wvo-code');
-    if (!resume) toast(`Spel ${code} niet gevonden. Klopt de code, en heb je hierboven het goede spel gekozen?`);
+    if (!resume) toast(`Spel ${code} niet gevonden. ${link ? 'Misschien is het al afgelopen.' : 'Klopt de code, en heb je hierboven het goede spel gekozen?'}`);
   } else await enter(code, g);
   homeButtons(true);
 }
@@ -316,6 +282,7 @@ async function enter(code, g, fresh) {
   const mine = old && old.gc === S.game.created ? old : null;
   setPlayer(S.pid, { name: S.name, gc: S.game.created, joined: (mine && mine.joined) || Date.now(), left: false, votes: (mine && mine.votes) || {}, rk: (mine && mine.rk) || {}, cust: (mine && mine.cust) || [], sq: seenList().join('.'), oq: ovSeenList().join('.'), av: S.av });
   S.entering = false;
+  invited(null);
   render(); wake();
 }
 function leaveLocal(msg) {
@@ -398,7 +365,7 @@ function showAtten(on, key, pid, name) {
   const el = $('atten'); if (!el) return;
   if (on) {
     const id = pid || S.pid, nm = name || S.name || nameOf(id);
-    $('attenFace').innerHTML = pface(id, { eyes: 1, mouth: 3 });
+    $('attenFace').innerHTML = pface(id, true);
     $('attenName').textContent = `Hé ${nm}!`;
     $('attenLine').textContent = pickLine(APP ? TASKS : ATTEN, (key || '') + id);
   }
@@ -407,48 +374,45 @@ function showAtten(on, key, pid, name) {
 }
 
 /* ---------- avatars ---------- */
-/* Een avatar is zes keuzes: kleur, haar, ogen, neus, mond, wangen. Alleen geldige nummers tellen, dus niemand kan via de server rare tekst in een gezicht stoppen. */
-const AVN = [FACE_COLORS.length, 6, 4, 3, 4, 2];
-const AV = { open: false, off: -1, cur: null };
-function avOk(a) { return Array.isArray(a) && a.length === 6 && a.every((v, k) => Number.isInteger(v) && v >= 0 && v < AVN[k]) ? a : null; }
-function avParts(a) { a = avOk(a); return a ? { col: FACE_COLORS[a[0]], hair: a[1], eyes: a[2], nose: a[3], mouth: a[4], cheeks: a[5] } : {}; }
-function avFrom(seed) { const f = faceParts(seed); return [Math.max(0, FACE_COLORS.indexOf(f.col)), f.hair, f.eyes, f.nose, f.mouth, f.cheeks]; }
-function pface(id, o, cls) { const p = S.players[id]; return face(id, { ...avParts(p && p.av), ...(o || {}) }, cls); }
-function avAct(a, d) {
-  if (a === 'avopen') {
-    if (O.on) {
-      const nm = O.cfg.names[Number(d.i)];
-      if (O.phase !== 'setup' || nm == null) return;
-      AV.off = Number(d.i); AV.cur = (avOk(O.cfg.av[nm.toLowerCase()]) || avFrom(offId(nm))).slice();
-    } else { AV.off = -1; AV.cur = (S.av || avFrom(S.pid)).slice(); }
-    AV.open = true; return rAv();
+/* KA.any laat alleen geldige nummers door, dus niemand kan via de server rare tekst in een gezicht stoppen.
+   Wie (nog) een oude avatar van zes getallen stuurt, krijgt een nieuwe die er het meest op lijkt. */
+const avOf = id => { const p = S.players[id]; return KA.any(p && p.av, id); };
+const pface = (id, shock, cls) => face(shock ? KA.shock(avOf(id)) : avOf(id), cls);
+function avOpen(d) {
+  if (O.on) {
+    const nm = O.cfg.names[Number(d.i)];
+    if (O.phase !== 'setup' || nm == null) return;
+    KA.edit({ av: KA.forName(nm), title: `Avatar van ${nm}`, text: 'Hoort bij deze naam, in elk spel op deze telefoon.', done: av => { KA.saveName(nm, av); S.av = KA.load(); render(); } });
+    return;
   }
-  if (!AV.open) return;
-  if (a === 'avset') { const k = Number(d.k), v = Number(d.v); if (k >= 0 && k < 6 && v >= 0 && v < AVN[k]) AV.cur[k] = v; return rAv(); }
-  if (a === 'avrand') { AV.cur = AVN.map(n => Math.floor(Math.random() * n)); return rAv(); }
-  if (a === 'avclose') { AV.open = false; return rAv(); }
-  if (a === 'avdone') {
-    if (AV.off >= 0) { const nm = O.cfg.names[AV.off]; if (nm != null) { O.cfg.av[nm.toLowerCase()] = AV.cur.slice(); offCfgSave(); } }
-    else {
-      S.av = AV.cur.slice(); ls.set('wvo-av', JSON.stringify(S.av));
-      const me = S.players[S.pid];
-      if (S.code && me) setPlayer(S.pid, { ...me, av: S.av });
-    }
-    AV.open = false; rAv(); render();
-  }
+  KA.edit({ av: S.av, title: 'Jouw avatar', done: av => {
+    S.av = KA.save(av);
+    const me = S.players[S.pid];
+    if (S.code && me) setPlayer(S.pid, { ...me, av: S.av });
+    rMe(); render();
+  } });
 }
-function rAv() {
-  const el = $('avedit'); if (!el) return;
-  if (!AV.open) { el.hidden = true; el.innerHTML = ''; return; }
-  const a = AV.cur, offName = AV.off >= 0 ? O.cfg.names[AV.off] : null;
-  const seed = offName != null ? offId(offName) : S.pid;
-  const row = (k, n, label) => `<div class="avrow"><span>${label}</span><div class="avopts">${Array.from({ length: n }, (_, v) => {
-    const b = a.slice(); b[k] = v;
-    return `<button class="avopt" data-a="avset" data-k="${k}" data-v="${v}" aria-pressed="${a[k] === v}" aria-label="${label} ${v + 1}">${face(seed, avParts(b))}</button>`;
-  }).join('')}</div></div>`;
-  const cols = `<div class="avrow"><span>Kleur</span><div class="avopts">${FACE_COLORS.map((c, v) => `<button class="avcol" data-a="avset" data-k="0" data-v="${v}" aria-pressed="${a[0] === v}" aria-label="Kleur ${v + 1}" style="background:${c}"></button>`).join('')}</div></div>`;
-  el.innerHTML = `<div class="card avbox" role="dialog" aria-modal="true" aria-label="Avatar kiezen"><h3>${offName != null ? `Avatar van ${esc(offName)}` : 'Kies je avatar'}</h3><div class="avprev">${face(seed, avParts(a))}</div>${cols}${row(1, 6, 'Haar')}${row(2, 4, 'Ogen')}${row(3, 3, 'Neus')}${row(4, 4, 'Mond')}${row(5, 2, 'Wangen')}<div class="hostbar"><button class="btn" data-a="avdone">Klaar</button><button class="btn alt" data-a="avrand">Verras me</button></div><button class="link" data-a="avclose">Annuleren</button></div>`;
-  el.hidden = false;
+/* Je eigen speler en de tekening op het beginscherm: iedereen wijst naar jou. */
+function rMe() {
+  const b = $('meAv'); if (b) b.innerHTML = KA.svg(S.av);
+  const el = $('hero'); if (!el) return;
+  const pop = (av, x, y, k, flip) => `<g transform="translate(${x} ${y}) scale(${flip ? -k : k} ${k})">${KA.bust(av)}</g>`;
+  /* Arm van schouder naar hand: inktlijn, dan de kleur van de mouw, dan een hand die naar jou wijst. */
+  const arm = (x1, y1, x2, y2, shirt, skin) => {
+    const L = Math.hypot(200 - x2, 108 - y2), tx = (x2 + (200 - x2) / L * 18).toFixed(1), ty = (y2 + (108 - y2) / L * 18).toFixed(1);
+    const line = (a, b2, w, col) => `<path d="M${a} L${b2}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+    const A = `${x1} ${y1}`, B = `${x2} ${y2}`, F = `${tx} ${ty}`;
+    return line(A, B, 20, '#1D1B1A') + line(A, B, 14, shirt) + line(B, F, 11, '#1D1B1A') + `<circle cx="${x2}" cy="${y2}" r="9.5" fill="${skin}" stroke="#1D1B1A" stroke-width="3"/>` + line(B, F, 5.5, skin);
+  };
+  el.innerHTML = `<svg viewBox="0 0 400 226" role="img" aria-label="Vier vrienden wijzen naar jou">
+<circle cx="200" cy="112" r="94" fill="#FFC531" stroke="#1D1B1A" stroke-width="3.5"/>
+<path d="M88 66 l-21 -10 M106 34 l-15 -16 M312 66 l21 -10 M294 34 l15 -16" stroke="#EF4B2A" stroke-width="6" stroke-linecap="round"/>
+${pop(KA.shock(S.av), 107, 20, 1.55)}
+${arm(66, 214, 92, 126, '#EF4B2A', '#F6C9A2')}${arm(334, 214, 308, 126, '#8C6CF2', '#C68757')}
+${pop([1, 1, 0, 6, 7, 0, 0, 0, 0], -16, 112, .92)}${pop([3, 0, 0, 0, 7, 6, 2, 4, 0], 416, 112, .92, true)}
+${pop([4, 8, 0, 2, 1, 0, 0, 3, 0], 60, 144, .84)}${pop([0, 6, 3, 3, 5, 2, 0, 5, 0], 340, 144, .84, true)}
+${arm(144, 236, 156, 184, '#22C39B', '#9A603C')}${arm(256, 236, 244, 184, '#FF7EB9', '#FFE3CC')}
+</svg>`;
 }
 
 /* ---------- spelers & telling ---------- */
@@ -537,7 +501,7 @@ function advance(from) {
 function act(a, d) {
   const g = S.game;
   if (a === 'attendone') { showAtten(false); if (O.on && O.phase === 'late') offNext(); return; }
-  if (a.startsWith('av')) return avAct(a, d);
+  if (a === 'avopen') return avOpen(d);
   if (a === 'pick') { if (GAMES[d.g]) { ST.pick = d.g; ls.set('wvo-pick', d.g); rGames(); } return; }
   if (a === 'sheet') { if (GAMES[d.g]) openSheet(d.g); return; }
   if (a === 'count' && lockedCount(d.v === 'all' ? 'all' : Number(d.v))) { openSheet('wvo'); return; }
@@ -547,7 +511,7 @@ function act(a, d) {
   if (O.on) return offAct(a, d);
   if (a === 'offline') return offEnter();
   if (a === 'new') return createGame();
-  if (a === 'join') return joinGame($('codeIn').value);
+  if (a === 'join') return d.link ? joinGame(S.inv, false, true) : joinGame($('codeIn').value);
   if (!g) return;
   if (a === 'share') return share();
   if (a === 'leave') return leaveGame();
@@ -567,9 +531,17 @@ function act(a, d) {
 }
 
 /* ---------- schermen ---------- */
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'), cols = ['#EF4B2A', '#FFC531', '#3FA7F5', '#22C39B', '#8C6CF2', '#FF7EB9'];
+  box.className = 'confetti';
+  box.innerHTML = Array.from({ length: 26 }, (_, i) => `<i style="left:${Math.random() * 100}vw;background:${cols[i % cols.length]};animation-delay:${(Math.random() * .35).toFixed(2)}s;animation-duration:${(1 + Math.random() * .7).toFixed(2)}s"></i>`).join('');
+  document.body.append(box); setTimeout(() => box.remove(), 2300);
+}
 function show(id) {
   for (const s of ['home', 'lobby', 'play', 'reveal', 'end']) $(s).hidden = s !== id;
-  if (S.shown !== id) { S.shown = id; window.scrollTo(0, 0); }
+  document.body.classList.toggle('ingame', id !== 'home');
+  if (S.shown !== id) { S.shown = id; window.scrollTo(0, 0); if (id === 'end') confetti(); }
 }
 function render() {
   if (O.on) { rOff(); return; }
@@ -587,6 +559,11 @@ function render() {
   else if (g.status === 'reveal') rReveal(g);
   else rEnd(g);
 }
+/* Bovenaan een vraag met tijd: hoever je bent, de klok en een balk die leegloopt. */
+function klokKop(tel, left) {
+  const low = left <= 5000 ? ' low' : '';
+  return `<div class="top"><span class="teller">${tel}</span><span class="timer${low}" id="klok" role="timer" aria-label="Seconden over"><b id="tnum">${Math.ceil(left / 1000)}</b>s</span></div><span class="tbar${low}"><i id="tbar" style="width:${(left / LIMIT) * 100}%"></i></span>`;
+}
 function rLobby(g) {
   const ps = active(), host = g.host === S.pid, P = pool(g), tot = P.cand.length;
   const n = g.count === 'all' ? tot : Math.min(g.count, tot);
@@ -600,7 +577,7 @@ function rLobby(g) {
 <p class="small" style="margin:12px 0 0">${n} vragen${g.cats.includes('ondeugend') ? ', inclusief 18+' : ', zonder 18+'}. Nog ${P.fresh.length} van de ${tot} vragen zijn nieuw voor deze groep. Je hebt 20 seconden per vraag${g.drink ? (APP ? '; wie te laat is, krijgt een strafopdracht' : '; wie te laat is, moet atten') : ''}.</p></div>
 <button class="btn" data-a="start"${ps.length < 2 || !tot ? ' disabled' : ''}>${ps.length < 2 ? 'Wachten op spelers…' : 'Start het spel'}</button>`;
   } else {
-    h += `<div class="card wait"><p>Wachten tot ${esc(g.hostName || 'de host')} het spel start…</p><p class="small" style="margin-top:6px">${n} vragen · 20 seconden per vraag · ${g.drink ? (APP ? 'strafmodus aan' : 'drankspel aan') : (APP ? 'zonder strafmodus' : 'zonder drankspel')} · ${g.cats.includes('ondeugend') ? 'met 18+' : 'zonder 18+'}</p></div>`;
+    h += `<div class="card mint wait"><p>Wachten tot ${esc(g.hostName || 'de host')} het spel start…</p><p class="small" style="margin-top:6px">${n} vragen · 20 seconden per vraag · ${g.drink ? (APP ? 'strafmodus aan' : 'drankspel aan') : (APP ? 'zonder strafmodus' : 'zonder drankspel')} · ${g.cats.includes('ondeugend') ? 'met 18+' : 'zonder 18+'}</p></div>`;
   }
   h += `<button class="link" data-a="leave">Spel verlaten</button>`;
   $('lobbyBox').innerHTML = h; show('lobby');
@@ -611,10 +588,8 @@ function rQ(g) {
   const mine = S.pend ? S.pend.t : ((S.players[S.pid] && S.players[S.pid].votes) || {})[key];
   const voted = ps.filter(p => (p.votes || {})[key] || (p.id === S.pid && mine));
   const left = timeLeft(g), up = left <= 0;
-  let h = `<div class="top"><span>Vraag ${g.i + 1} van ${g.order.length}</span><span class="cat">${esc((CAT[q.c] || CAT.lief).label)}</span></div>
-<div class="prog"><i style="width:${(g.i / g.order.length) * 100}%"></i></div>
-<div class="card qcard"><h2>${esc(q.t)}</h2></div>
-<div class="timer${left <= 5000 ? ' low' : ''}" role="timer" aria-label="Seconden over"><b id="tnum">${Math.ceil(left / 1000)}</b><span class="tbar"><i id="tbar" style="width:${(left / LIMIT) * 100}%"></i></span></div>
+  let h = `${klokKop(`Vraag ${g.i + 1} van ${g.order.length}`, left)}
+<div class="card qcard"><span class="cat">${esc((CAT[q.c] || CAT.lief).label)}</span><h2>${esc(q.t)}</h2></div>
 <p class="hint">${up ? (mine ? 'Tijd is op! Je stem is binnen.' : 'Tijd is op! Je was te laat.') : mine ? 'Gestemd! Wisselen kan tot de tijd op is.' : 'Tik op wie het best past. Op jezelf stemmen mag.'}</p>
 <div class="picks">${ps.map(p => `<button class="pick" data-a="vote" data-id="${esc(p.id)}" aria-pressed="${mine === p.id}"${up ? ' disabled' : ''}>${pface(p.id)}<span>${esc(p.name)}</span></button>`).join('')}</div>
 <div class="voted"><span>Gestemd: ${voted.length} van ${ps.length}</span>${ps.map(p => pface(p.id, null, voted.includes(p) ? 'on' : '')).join('')}</div>`;
@@ -636,7 +611,7 @@ function rQ(g) {
 function rReveal(g) {
   const R = tally(g, g.i)[g.i];
   if (!R) return;
-  let h = `<div class="top"><span>Vraag ${g.i + 1} van ${g.order.length}</span><span class="cat">${esc((CAT[R.q.c] || CAT.lief).label)}</span></div><p class="qsmall">${esc(R.q.t)}</p>`;
+  let h = `<div class="top"><span class="teller">Vraag ${g.i + 1} van ${g.order.length}</span><span class="cat">${esc((CAT[R.q.c] || CAT.lief).label)}</span></div><p class="qsmall">${esc(R.q.t)}</p>`;
   if (!R.win.length) h += `<div class="card win"><h2>Niemand stemde</h2><p>Saai! Door naar de volgende.</p></div>`;
   else if (R.split) {
     h += `<div class="card win" data-k="${esc(R.key)}"><div class="faces">${R.win.map(id => pface(id)).join('')}</div><h2>Geen winnaar</h2><p>${esc(pickLine(LINES.split, R.key))}</p></div>`;
@@ -648,7 +623,7 @@ function rReveal(g) {
     if (g.drink) h += `<div class="drink">${esc(names(R.win))} ${APP ? `${R.win.length > 1 ? 'krijgen' : 'krijgt'} ${pts(R.sips)}` : `${R.win.length > 1 ? 'drinken' : 'drinkt'} ${R.sips} slokken`}${R.unan ? ', want unaniem' : ''}</div>`;
   }
   const late = g.drink ? lateOnes(g, R) : [];
-  if (late.length) h += `<div class="drink atten-line"><span class="lf">${late.map(id => pface(id, { eyes: 1, mouth: 3 })).join('')}</span><span>${APP ? 'Te laat, dus een strafopdracht' : 'Te laat, dus atten'}: ${esc(names(late))}</span></div>`;
+  if (late.length) h += `<div class="drink atten-line"><span class="lf">${late.map(id => pface(id, true)).join('')}</span><span>${APP ? 'Te laat, dus een strafopdracht' : 'Te laat, dus atten'}: ${esc(names(late))}</span></div>`;
   const mv = ((S.players[S.pid] && S.players[S.pid].votes) || {})[R.key];
   if (!O.on) h += `<p class="you">${!mv ? (late.includes(S.pid) ? (APP ? 'Jij was te laat. Strafopdracht!' : 'Jij was te laat. Atten!') : 'Jij stemde niet.') : !R.split && R.right.includes(S.pid) ? 'Goed gegokt! Je zat bij de meerderheid.' : `Jij stemde op ${esc(nameOf(mv))}.`}</p>`;
   const bars = Object.entries(R.counts).sort((a, b) => b[1] - a[1]);
@@ -749,17 +724,17 @@ function offCfg() {
   /* Nieuwe categorieën sinds de vorige keer staan meteen aan. */
   const known = Array.isArray(c.known) ? c.known : ['looks', 'gewoontes', 'genant', 'karakter', 'feest', 'geld', 'toekomst', 'online', 'watals', 'liefde', 'eerlijk', 'lief', 'ondeugend'];
   QCATS.forEach(x => { if (!known.includes(x.id) && !cats.includes(x.id)) cats.push(x.id); });
-  const av = {};
-  if (c.av && typeof c.av === 'object') Object.keys(c.av).forEach(k => { const a = avOk(c.av[k]); if (a) av[k] = a; });
+  /* Avatars van offline spelers stonden vroeger hier; nu horen ze in elk spel bij de naam (KA.saveName). */
+  if (c.av && typeof c.av === 'object') Object.keys(c.av).forEach(k => { if (Array.isArray(c.av[k]) && !KA.hasName(k)) KA.saveName(k, KA.any(c.av[k], 'o-' + k)); });
   const cust = Array.isArray(c.cust) ? c.cust.filter(t => typeof t === 'string' && t.trim()).map(t => t.slice(0, 120)).slice(0, 30) : [];
-  return { names, count: c.count === 'all' || [15, 25, 40].includes(c.count) ? c.count : 15, drink: c.drink !== false, cats: cats.length ? cats : DEFAULT_CATS(), av,
+  return { names, count: c.count === 'all' || [15, 25, 40].includes(c.count) ? c.count : 15, drink: c.drink !== false, cats: cats.length ? cats : DEFAULT_CATS(),
     ovn: [10, 20, 30].includes(c.ovn) ? c.ovn : 10, heat: OV_HEAT.some(h => h[0] === c.heat) ? c.heat : 'all', cust };
 }
 function offCfgSave() {
   const g = S.game;
   if (g && gType(g) === 'ov') { O.cfg.ovn = g.n || 10; O.cfg.heat = g.heat || 'all'; }
   else if (g) { O.cfg.count = g.count; O.cfg.drink = g.drink; O.cfg.cats = g.cats; }
-  ls.set('wvo-off', JSON.stringify({ names: O.cfg.names, count: O.cfg.count, drink: O.cfg.drink, cats: O.cfg.cats, av: O.cfg.av, known: QCATS.map(x => x.id), ovn: O.cfg.ovn, heat: O.cfg.heat, cust: O.cfg.cust || [] }));
+  ls.set('wvo-off', JSON.stringify({ names: O.cfg.names, count: O.cfg.count, drink: O.cfg.drink, cats: O.cfg.cats, known: QCATS.map(x => x.id), ovn: O.cfg.ovn, heat: O.cfg.heat, cust: O.cfg.cust || [] }));
 }
 function offSave() {
   if (!O.on || O.phase === 'setup') { ls.del('wvo-offgame'); return; }
@@ -806,7 +781,7 @@ function offStartGame() {
   const order = pickOrder(g);
   if (!order) return;
   S.players = {};
-  O.cfg.names.forEach((n, j) => { S.players[offId(n)] = { name: n, gc: g.created, joined: j + 1, left: false, votes: {}, av: O.cfg.av[n.toLowerCase()] || null }; });
+  O.cfg.names.forEach((n, j) => { S.players[offId(n)] = { name: n, gc: g.created, joined: j + 1, left: false, votes: {}, av: KA.forName(n) }; });
   S.game = { ...g, status: 'q', i: 0, order, used: [...(g.used || []), ...order].slice(-400), timeUp: false, updated: Date.now() };
   offQuestion();
 }
@@ -846,7 +821,7 @@ function offTick() {
   const left = Math.max(0, O.until - Date.now());
   const n = $('tnum'), b = $('tbar');
   if (n) { n.textContent = Math.ceil(left / 1000); n.parentNode.classList.toggle('low', left <= 5000); }
-  if (b) b.style.width = (left / LIMIT) * 100 + '%';
+  if (b) { b.style.width = (left / LIMIT) * 100 + '%'; b.parentNode.classList.toggle('low', left <= 5000); }
   if (left <= 0) offTimeout();
 }
 function offAdvance() {
@@ -919,7 +894,7 @@ function rOff() {
   else rOffQ(g);
 }
 function offPlayersCard(names, min) {
-  return `<div class="card"><h3>Spelers (${names.length})</h3><ul class="plist">${names.map((nm, j) => `<li><button class="avbtn" data-a="avopen" data-i="${j}" aria-label="Avatar van ${esc(nm)} kiezen">${face(offId(nm), avParts(O.cfg.av[nm.toLowerCase()]))}</button>${esc(nm)}<button class="kick" data-a="odel" data-i="${j}" aria-label="${esc(nm)} verwijderen">×</button></li>`).join('')}</ul>
+  return `<div class="card"><h3>Spelers (${names.length})</h3><ul class="plist">${names.map((nm, j) => `<li><button class="av" data-a="avopen" data-i="${j}" aria-label="Avatar van ${esc(nm)} kiezen">${face(KA.forName(nm))}</button><span class="nm">${esc(nm)}</span><button class="mini" data-a="odel" data-i="${j}" aria-label="${esc(nm)} verwijderen">Weg</button></li>`).join('')}</ul>
 <div class="addrow"><input class="in" id="oname" maxlength="16" autocomplete="off" placeholder="Naam" aria-label="Naam van een speler"><button class="btn alt" data-a="oadd">Toevoegen</button></div>
 <p class="small" style="margin:10px 0 0">Tik op een gezicht om de avatar te kiezen.${names.length < 3 ? (min > 2 ? ' Je hebt minstens 3 spelers nodig.' : ' Met 3 of meer spelers wordt het pas echt spannend.') : ''}</p></div>`;
 }
@@ -927,7 +902,7 @@ function rOffSetup(g) {
   const names = O.cfg.names, P = pool(g), tot = P.cand.length;
   const n = g.count === 'all' ? tot : Math.min(g.count, tot);
   const old = $('oname') ? $('oname').value : '';
-  let h = `<div class="card offhead"><h3>Offline spelen</h3><p>Geen internet nodig. Eén telefoon gaat rond: iedereen stemt om de beurt, stiekem, en geeft hem dan door.</p></div>`;
+  let h = `<div class="card sky offhead"><h3>Offline spelen</h3><p>Geen internet nodig. Eén telefoon gaat rond: iedereen stemt om de beurt, stiekem, en geeft hem dan door.</p></div>`;
   h += offPlayersCard(names, 2);
   h += `<div class="card"><h3>Instellingen</h3>
 <div class="row"><span>Aantal vragen</span><div class="seg">${countBtns(g)}</div></div>
@@ -944,17 +919,15 @@ function rOffQ(g) {
   const q = Q[g.order[g.i]] || { c: 'lief', t: '?' }, ps = active();
   const who = O.turn[O.k], p = S.players[who] || { name: '?' };
   markSeen(g.order[g.i]);
-  let h = `<div class="top"><span>Vraag ${g.i + 1} van ${g.order.length}</span><span class="cat">${esc((CAT[q.c] || CAT.lief).label)}</span></div>
-<div class="prog"><i style="width:${(g.i / g.order.length) * 100}%"></i></div>
-<div class="card qcard"><h2>${esc(q.t)}</h2></div>`;
+  const left = Math.max(0, O.until - Date.now()), tel = `Vraag ${g.i + 1} van ${g.order.length}`;
+  let h = `${O.phase === 'pass' ? `<div class="top"><span class="teller">${tel}</span></div>` : klokKop(tel, left)}
+<div class="card qcard"><span class="cat">${esc((CAT[q.c] || CAT.lief).label)}</span><h2>${esc(q.t)}</h2></div>`;
   if (O.phase === 'pass') {
-    h += `<div class="card pass">${pface(who)}<p>Geef de telefoon aan</p><h2>${esc(p.name)}</h2><p class="small">${O.k ? 'Niet meekijken bij de anderen!' : `${esc(p.name)} begint. Niet meekijken!`}</p><button class="btn" data-a="oshow">Ik ben ${esc(p.name)}</button></div>
+    h += `<div class="card sun pass">${pface(who)}<p>Geef de telefoon aan</p><h2>${esc(p.name)}</h2><p class="small">${O.k ? 'Niet meekijken bij de anderen!' : `${esc(p.name)} begint. Niet meekijken!`}</p><button class="btn" data-a="oshow">Ik ben ${esc(p.name)}</button></div>
 <div class="voted"><span>Gestemd: ${O.k} van ${O.turn.length}</span>${O.turn.map((id, j) => pface(id, null, j < O.k ? 'on' : '')).join('')}</div>
 <div class="hostbar"><button class="btn alt" data-a="skip">Vraag overslaan</button><button class="btn alt" data-a="ostop">Stoppen</button></div>`;
   } else {
-    const left = Math.max(0, O.until - Date.now());
-    h += `<div class="timer${left <= 5000 ? ' low' : ''}" role="timer" aria-label="Seconden over"><b id="tnum">${Math.ceil(left / 1000)}</b><span class="tbar"><i id="tbar" style="width:${(left / LIMIT) * 100}%"></i></span></div>
-<p class="hint">${esc(p.name)}, tik op wie het best past. Op jezelf stemmen mag.</p>
+    h += `<p class="hint">${esc(p.name)}, tik op wie het best past. Op jezelf stemmen mag.</p>
 <div class="picks">${ps.map(x => `<button class="pick" data-a="opick" data-id="${esc(x.id)}" aria-pressed="${O.sel === x.id}">${pface(x.id)}<span>${esc(x.name)}</span></button>`).join('')}</div>
 <button class="btn" data-a="ovote"${O.sel ? '' : ' disabled'}>${O.sel && S.players[O.sel] ? `Stem op ${esc(S.players[O.sel].name)} en geef door` : 'Kies eerst iemand'}</button>`;
   }
@@ -1082,36 +1055,34 @@ function rSheet() {
   const b = el.querySelector('.btn:not(:disabled)'); if (b) b.focus();
 }
 function gIcon(t, size) {
-  const nw = { golf: ['#d3ecff', '<path d="M12 38 q5 -12 10 0 t10 0 t10 0 t10 0" fill="none" stroke="#3fa7f5" stroke-width="5" stroke-linecap="round"/><circle cx="42" cy="21" r="8" fill="#ef4b2a" stroke="#1d1020" stroke-width="2.5"/>'],
-    bluf: ['#ef4b2a', '<path d="M12 15 h40 v25 h-22 l-10 10 v-10 h-8 z" fill="#fff" stroke="#1d1020" stroke-width="2.5" stroke-linejoin="round"/><path d="M26 24 q6 -6 11 0 q2 5 -5 7" fill="none" stroke="#1d1020" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="35.5" r="2.2" fill="#1d1020"/>'],
-    door: ['#ffc531', '<rect x="11" y="14" width="25" height="19" rx="4" fill="#fff" stroke="#1d1020" stroke-width="2.5"/><path d="M16 27 q5 -9 8 -2 t7 -4" fill="none" stroke="#ef4b2a" stroke-width="3" stroke-linecap="round"/><path d="M42 21 q11 3 6 17 m-6 -4 l5.5 5 l6 -4.5" fill="none" stroke="#1d1020" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 44 h24 M14 51 h16" stroke="#1d1020" stroke-width="3.5" stroke-linecap="round"/>'] }[t];
-  if (nw) return `<svg class="gico" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="16" fill="${nw[0]}" stroke="#1d1020" stroke-width="3"/>${nw[1]}</svg>`;
-  if (t === 'kb') {
-    return `<svg class="gico" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="16" fill="#fff6e6" stroke="#1d1020" stroke-width="3"/><path d="M12 44 C18 30 24 50 31 36 S42 26 47 40" fill="none" stroke="#ef4b2a" stroke-width="5" stroke-linecap="round"/><g transform="rotate(40 44 22)"><rect x="38" y="6" width="12" height="28" rx="3" fill="#ffc531" stroke="#1d1020" stroke-width="2.5"/><path d="M38 34 L44 44 L50 34 Z" fill="#fff6e6" stroke="#1d1020" stroke-width="2.5" stroke-linejoin="round"/><path d="M42.5 41.5 L44 44 L45.5 41.5 Z" fill="#1d1020"/></g></svg>`;
-  }
-  if (t === 'ov') {
-    return `<svg class="gico" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="16" fill="#c6ff3d" stroke="#1d1020" stroke-width="3"/><g font-family="'Bagel Fat One','Arial Rounded MT Bold',sans-serif" font-size="15" fill="#1d1020"><text x="13" y="24">1</text><text x="13" y="38">2</text><text x="13" y="52">3</text></g><rect x="26" y="13" width="26" height="9" rx="4.5" fill="#ff3d8b" stroke="#1d1020" stroke-width="2.5"/><rect x="26" y="27" width="20" height="9" rx="4.5" fill="#fff" stroke="#1d1020" stroke-width="2.5"/><rect x="26" y="41" width="14" height="9" rx="4.5" fill="#fff" stroke="#1d1020" stroke-width="2.5"/></svg>`;
-  }
-  return `<svg class="gico" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="16" fill="#ffd23f" stroke="#1d1020" stroke-width="3"/><svg x="6" y="6" width="52" height="52" viewBox="0 0 64 64">${faceInner('icon', { nose: 2, eyes: 1, mouth: 3, hair: 1, col: '#74c0fc', cheeks: 1 })}</svg></svg>`;
+  const k = '#1D1B1A', art = {
+    wvo: ['#FFB3D6', `<g transform="translate(5.5 3) scale(.44)">${KA.bust([1, 2, 0, 7, 2, 0, 0, 2, 0])}</g>`],
+    ov: ['#22C39B', `<g font-family="'Erica One','Arial Black',sans-serif" font-size="14" fill="${k}"><text x="10" y="23.5">1</text><text x="10" y="38">2</text><text x="10" y="52.5">3</text></g><g stroke="${k}" stroke-width="2.5"><rect x="24" y="12.5" width="30" height="10" rx="5" fill="#FFC531"/><rect x="24" y="27" width="22" height="10" rx="5" fill="#fff"/><rect x="24" y="41.5" width="15" height="10" rx="5" fill="#fff"/></g>`],
+    kb: ['#FFF6E6', `<path d="M12 44 C18 30 24 50 31 36 S42 26 47 40" fill="none" stroke="#EF4B2A" stroke-width="5" stroke-linecap="round"/><g transform="rotate(40 44 22)"><rect x="38" y="6" width="12" height="28" rx="3" fill="#FFC531" stroke="${k}" stroke-width="2.5"/><path d="M38 34 L44 44 L50 34 Z" fill="#FFF6E6" stroke="${k}" stroke-width="2.5" stroke-linejoin="round"/><path d="M42.5 41.5 L44 44 L45.5 41.5 Z" fill="${k}"/></g>`],
+    golf: ['#D3ECFF', `<path d="M12 38 q5 -12 10 0 t10 0 t10 0 t10 0" fill="none" stroke="#3FA7F5" stroke-width="5" stroke-linecap="round"/><circle cx="42" cy="21" r="8" fill="#EF4B2A" stroke="${k}" stroke-width="2.5"/>`],
+    bluf: ['#EF4B2A', `<path d="M12 15 h40 v25 h-22 l-10 10 v-10 h-8 z" fill="#fff" stroke="${k}" stroke-width="2.5" stroke-linejoin="round"/><path d="M26 24 q6 -6 11 0 q2 5 -5 7" fill="none" stroke="${k}" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="35.5" r="2.2" fill="${k}"/>`],
+    door: ['#BBA9FF', `<rect x="11" y="14" width="25" height="19" rx="4" fill="#fff" stroke="${k}" stroke-width="2.5"/><path d="M16 27 q5 -9 8 -2 t7 -4" fill="none" stroke="#EF4B2A" stroke-width="3" stroke-linecap="round"/><path d="M42 21 q11 3 6 17 m-6 -4 l5.5 5 l6 -4.5" fill="none" stroke="${k}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 44 h24 M14 51 h16" stroke="${k}" stroke-width="3.5" stroke-linecap="round"/>`]
+  }, [bg, inner] = art[t] || art.wvo, id = 'gi' + (gIcon.n = (gIcon.n || 0) + 1);
+  return `<svg class="gico" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="${id}"><rect x="3" y="3" width="58" height="58" rx="16"/></clipPath></defs><rect x="3" y="3" width="58" height="58" rx="16" fill="${bg}"/><g clip-path="url(#${id})">${inner}</g><rect x="3" y="3" width="58" height="58" rx="16" fill="none" stroke="${k}" stroke-width="3"/></svg>`;
 }
 function rGames() {
   const el = $('games'); if (!el) return;
   el.innerHTML = Object.keys(GAMES).map(id => {
-    const g = GAMES[id], price = !g.product || !APP || FREE ? 'Gratis' : owns(id) ? 'Gekocht' : priceOf(id);
-    return `<button class="gtile" data-a="pick" data-g="${id}" aria-pressed="${ST.pick === id}">${gIcon(id, 52)}<span class="gtx"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small></span><span class="gprice${APP && g.product && !owns(id) ? ' paid' : ''}">${esc(!g.test ? price : APP ? 'Test' : 'Nieuw')}</span></button>`;
+    const g = GAMES[id], buy = APP && !FREE;
+    /* Een label staat er alleen als het iets zegt: nieuw, gratis naast betaalde spellen, of de prijs. */
+    const tag = g.test ? (APP ? 'Test' : 'Nieuw') : !buy ? '' : !g.product ? 'Gratis' : owns(id) ? 'Gekocht' : priceOf(id);
+    return `<button class="gtile" data-a="pick" data-g="${id}" aria-pressed="${ST.pick === id}">${gIcon(id, 54)}<span class="gtx"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small></span>${tag ? `<span class="gprice${buy && g.product && !owns(id) ? ' paid' : ''}">${esc(tag)}</span>` : ''}</button>`;
   }).join('') + (APP && !FREE && ST.pick === 'wvo' && !owns('wvo') ? `<button class="link gup" data-a="sheet" data-g="wvo">Rondes van 25, 40 of alle vragen? Ontgrendel voor ${esc(priceOf('wvo'))}</button>` : '');
+  const oc = $('orCode'); if (oc) oc.textContent = `of doe mee met een code van ${GAMES[ST.pick].name}`;
   const nb = document.querySelector('#home [data-a=new]');
-  if (nb) nb.textContent = ST.pick === 'wvo' ? 'Nieuw spel starten' : canHost(ST.pick) ? `${GAMES[ST.pick].name} starten` : `Ontgrendel voor ${priceOf(ST.pick)}`;
+  if (nb) nb.textContent = canHost(ST.pick) ? `${GAMES[ST.pick].name} starten` : `Ontgrendel voor ${priceOf(ST.pick)}`;
   if (GAMES[ST.pick].page) homeButtons(true); else if (!S.ready) homeButtons(false);
   const rs = $('restoreBtn'); if (rs) rs.hidden = !(APP && window.WVO_STORE) || FREE;
 }
-/* Kleur en naam bovenin passen zich aan het spel aan. */
+/* De naam bovenin past zich aan het spel aan. */
 function theme(t) {
-  const d = document.documentElement, v = t === 'ov' ? 'ov' : '', name = t && GAMES[t] ? GAMES[t].name : 'Wie van ons?';
-  const l = document.querySelector('.logo'); if (l && l.textContent !== name) l.textContent = name;
-  if ((d.dataset.game || '') === v) return;
-  if (v) d.dataset.game = v; else delete d.dataset.game;
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = v === 'ov' ? '#c6ff3d' : '#ffd23f';
+  const name = t && GAMES[t] ? GAMES[t].name : 'Wie van ons?', l = document.querySelector('.logo');
+  if (l && l.textContent !== name) l.textContent = name;
 }
 /* Een invoerveld houdt zijn tekst en focus als het scherm opnieuw getekend wordt. */
 function keepInput(id, draw) {
@@ -1122,13 +1093,13 @@ function keepInput(id, draw) {
   if (n && foc) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} }
 }
 function lobbyCode(g) {
-  return `<div class="card codebox"><div class="lbl">Spelcode</div><div class="code">${esc(g.code)}</div><p>${APP ? 'Vrienden doen mee in de app of via de gedeelde link.' : 'Vrienden openen deze website en vullen de code in.'}</p><button class="btn" data-a="share">Uitnodiging delen</button></div>`;
+  return `<div class="card sun codebox"><div class="lbl">Spelcode</div><div class="code">${esc(g.code)}</div><p>${APP ? 'Vrienden doen mee in de app of via de gedeelde link.' : 'Vrienden openen deze website en vullen de code in.'}</p><button class="btn alt" data-a="share">Deel de uitnodiging</button></div>`;
 }
 function lobbyPlayers(g, ps, host, min) {
   return `<div class="card"><h3>Spelers (${ps.length})</h3><ul class="plist">${ps.map(p => {
-    const tags = [p.id === g.host ? 'host' : '', p.id === S.pid ? 'jij' : ''].filter(Boolean).join(' · ');
-    return `<li>${p.id === S.pid ? `<button class="avbtn" data-a="avopen" aria-label="Kies je avatar">${pface(p.id)}</button>` : pface(p.id)}${esc(p.name)}${tags ? `<br><span class="tag">${tags}</span>` : ''}${host && p.id !== S.pid ? `<button class="kick" data-a="kick" data-id="${esc(p.id)}" aria-label="${esc(p.name)} verwijderen">×</button>` : ''}</li>`;
-  }).join('')}</ul>${ps.length < 3 ? `<p class="small">${min > 2 ? 'Je hebt minstens 3 spelers nodig.' : 'Met 3 of meer spelers wordt het pas echt spannend.'}</p>` : ''}<button class="btn alt" data-a="avopen" style="margin:14px 0 0">Kies je avatar</button></div>`;
+    const me = p.id === S.pid, tag = (p.id === g.host ? ' (host)' : '') + (me ? ' (jij)' : '');
+    return `<li>${me ? `<button class="av" data-a="avopen" aria-label="Pas je avatar aan">${pface(p.id)}</button>` : `<span class="av">${pface(p.id)}</span>`}<span class="nm">${esc(p.name)}${tag}</span>${me ? '<button class="mini" data-a="avopen">Pas aan</button>' : host ? `<button class="mini" data-a="kick" data-id="${esc(p.id)}" aria-label="${esc(p.name)} verwijderen">Verwijder</button>` : ''}</li>`;
+  }).join('')}</ul>${ps.length < 3 ? `<p class="small" style="margin:10px 0 0">${min > 2 ? 'Je hebt minstens 3 spelers nodig.' : 'Met 3 of meer spelers wordt het pas echt spannend.'}</p>` : ''}</div>`;
 }
 
 /* ---------- Op Volgorde ---------- */
@@ -1302,7 +1273,7 @@ function ovTotals(g, ps) {
 /* ---------- schermen ---------- */
 function ovTop(g) {
   const st = (g.stmts || [])[g.i] || { t: '?', k: 'l' }, n = qCount(g);
-  return `<div class="top"><span>Stelling ${g.i + 1} van ${n}</span><span class="cat">${esc(OV_LAB[st.k] || 'Leuk')}</span></div>
+  return `<div class="top"><span class="teller">Stelling ${g.i + 1} van ${n}</span><span class="cat">${esc(OV_LAB[st.k] || 'Leuk')}</span></div>
 <div class="prog"><i style="width:${(g.i / Math.max(1, n)) * 100}%"></i></div>`;
 }
 function ovSettings(g, n, fresh, start) {
@@ -1315,8 +1286,8 @@ function ovSettings(g, n, fresh, start) {
 /* items: eigen stellingen die nog niet geweest zijn, met hun plek in de lijst (om te kunnen wissen). */
 const ovOpen = (list, g) => { const used = new Set(g.usedc || []); return list.map((t, i) => ({ t, i })).filter(x => typeof x.t === 'string' && !used.has(hashStr(x.t.trim().toLowerCase()).toString(36))); };
 function ovCustCard(mine, others, offline) {
-  return `<div class="card"><h3>Eigen stellingen</h3><p class="small" style="margin:0 0 10px">${offline ? 'Bedenk er samen een paar. Ze komen in de volgende ronde voorbij.' : 'Bedenk er zelf een paar. De rest ziet ze pas als ze voorbijkomen.'}${others ? ` De rest heeft er al ${others} bedacht.` : ''}</p>
-${mine.length ? `<ul class="clist">${mine.map(x => `<li><span>${esc(x.t)}</span><button class="kick" data-a="ovdel" data-i="${x.i}" aria-label="Stelling verwijderen">×</button></li>`).join('')}</ul>` : ''}
+  return `<div class="card pink"><h3>Eigen stellingen</h3><p class="small" style="margin:0 0 10px">${offline ? 'Bedenk er samen een paar. Ze komen in de volgende ronde voorbij.' : 'Bedenk er zelf een paar. De rest ziet ze pas als ze voorbijkomen.'}${others ? ` De rest heeft er al ${others} bedacht.` : ''}</p>
+${mine.length ? `<ul class="clist">${mine.map(x => `<li><span>${esc(x.t)}</span><button class="mini" data-a="ovdel" data-i="${x.i}" aria-label="Stelling verwijderen">Weg</button></li>`).join('')}</ul>` : ''}
 <div class="addrow" style="margin-top:${mine.length ? 12 : 0}px"><input class="in" id="ovcust" maxlength="120" autocomplete="off" placeholder="Bijv. Wie zou het eerst…?" aria-label="Eigen stelling"><button class="btn alt" data-a="ovadd">Toevoegen</button></div></div>`;
 }
 function rOvLobby(g) {
@@ -1327,7 +1298,7 @@ function rOvLobby(g) {
   if (host) {
     h += ovSettings(g, cust.length, ovFresh(g.heat || 'all'), `<button class="btn" data-a="start"${ps.length < 3 ? ' disabled' : ''}>${ps.length < 3 ? 'Wachten op spelers…' : 'Start het spel'}</button>`);
   } else {
-    h += `<div class="card wait"><p>Wachten tot ${esc(g.hostName || 'de host')} het spel start…</p><p class="small" style="margin-top:6px">${g.n || 10} stellingen · sfeer: ${esc((OV_HEAT.find(x => x[0] === (g.heat || 'all')) || OV_HEAT[0])[1].toLowerCase())}</p></div>`;
+    h += `<div class="card mint wait"><p>Wachten tot ${esc(g.hostName || 'de host')} het spel start…</p><p class="small" style="margin-top:6px">${g.n || 10} stellingen · sfeer: ${esc((OV_HEAT.find(x => x[0] === (g.heat || 'all')) || OV_HEAT[0])[1].toLowerCase())}</p></div>`;
   }
   h += `<button class="link" data-a="leave">Spel verlaten</button>`;
   keepInput('ovcust', () => { $('lobbyBox').innerHTML = h; show('lobby'); });
@@ -1350,7 +1321,7 @@ function rOvQ(g) {
   let h = ovTop(g) + `<div class="card qcard"><h2>${esc(st.t)}</h2></div>`;
   if (!S.players[S.pid]) h += `<p class="note">Je doet mee vanaf de volgende stelling.</p>`;
   else if (!mine) h += ovRankBox(g, S.pid, ps, key, 'ovsend');
-  else h += `<div class="card mine"><b>Ingestuurd!</b><ol>${mine.map(id => `<li>${pface(id)}<span>${esc(nameOf(id))}</span></li>`).join('')}</ol></div>`;
+  else h += `<div class="card mint mine"><b>Je bent klaar!</b><ol>${mine.map(id => `<li>${pface(id)}<span>${esc(nameOf(id))}</span></li>`).join('')}</ol></div>`;
   h += `<div class="voted"><span>Klaar: ${done.length} van ${ps.length}</span>${ps.map(p => pface(p.id, null, done.includes(p) ? 'on' : '')).join('')}</div>`;
   if (g.host === S.pid) h += `<div class="hostbar"><button class="btn" data-a="reveal"${done.length < 2 ? ' disabled' : ''}>${done.length < ps.length ? 'Uitslag nu tonen' : 'Uitslag tonen'}</button><button class="btn alt" data-a="skip">Overslaan</button></div>`;
   else h += `<p class="note">De uitslag komt zodra iedereen klaar is.</p>`;
@@ -1370,7 +1341,7 @@ function rOvQ(g) {
 function rOvReveal(g) {
   const st = (g.stmts || [])[g.i] || { t: '?', k: 'l' }, gr = ovGroup(g, g.i), key = ovKey(g);
   const rows = Object.entries(gr).filter(([id]) => S.players[id]).sort((a, b) => a[1].avg - b[1].avg);
-  let h = `<div class="top"><span>Stelling ${g.i + 1} van ${qCount(g)}</span><span class="cat">${esc(OV_LAB[st.k] || 'Leuk')}</span></div><p class="qsmall">${esc(st.t)}</p>`;
+  let h = `<div class="top"><span class="teller">Stelling ${g.i + 1} van ${qCount(g)}</span><span class="cat">${esc(OV_LAB[st.k] || 'Leuk')}</span></div><p class="qsmall">${esc(st.t)}</p>`;
   if (!rows.length) h += `<div class="card win"><h2>Niemand stuurde iets in</h2><p>Door naar de volgende.</p></div>`;
   else {
     const best = rows.filter(r => Math.abs(r[1].avg - rows[0][1].avg) < 1e-9).map(r => r[0]);
@@ -1423,7 +1394,7 @@ function rOv(g) {
 /* ---------- Op Volgorde offline: één telefoon gaat rond ---------- */
 function rOvOffSetup(g) {
   const names = O.cfg.names, cust = O.cfg.cust || [];
-  let h = `<div class="card offhead"><h3>Op Volgorde, offline</h3><p>Geen internet nodig. Eén telefoon gaat rond: iedereen zet de hele groep stiekem op volgorde, ook zichzelf, en geeft hem dan door.</p></div>`;
+  let h = `<div class="card sky offhead"><h3>Op Volgorde, offline</h3><p>Geen internet nodig. Eén telefoon gaat rond: iedereen zet de hele groep stiekem op volgorde, ook zichzelf, en geeft hem dan door.</p></div>`;
   h += offPlayersCard(names, 3);
   const open = ovOpen(cust, g);
   h += ovCustCard(open, 0, true);
@@ -1437,7 +1408,7 @@ function rOvOffQ(g) {
   ovMarkSeen(st);
   let h = ovTop(g) + `<div class="card qcard"><h2>${esc(st.t)}</h2></div>`;
   if (O.phase === 'pass') {
-    h += `<div class="card pass">${pface(who)}<p>Geef de telefoon aan</p><h2>${esc(p.name)}</h2><p class="small">${O.k ? 'Niet meekijken bij de anderen!' : `${esc(p.name)} begint. Niet meekijken!`}</p><button class="btn" data-a="oshow">Ik ben ${esc(p.name)}</button></div>
+    h += `<div class="card sun pass">${pface(who)}<p>Geef de telefoon aan</p><h2>${esc(p.name)}</h2><p class="small">${O.k ? 'Niet meekijken bij de anderen!' : `${esc(p.name)} begint. Niet meekijken!`}</p><button class="btn" data-a="oshow">Ik ben ${esc(p.name)}</button></div>
 <div class="voted"><span>Klaar: ${O.k} van ${O.turn.length}</span>${O.turn.map((id, j) => pface(id, null, j < O.k ? 'on' : '')).join('')}</div>
 <div class="hostbar"><button class="btn alt" data-a="skip">Stelling overslaan</button><button class="btn alt" data-a="ostop">Stoppen</button></div>`;
   } else {
@@ -1473,7 +1444,7 @@ function ovOffStart() {
   const g = S.game;
   if (O.cfg.names.length < 3) { toast('Voeg minstens 3 spelers toe'); return; }
   S.players = {};
-  O.cfg.names.forEach((n, j) => { S.players[offId(n)] = { name: n, gc: g.created, joined: j + 1, left: false, votes: {}, rk: {}, av: O.cfg.av[n.toLowerCase()] || null }; });
+  O.cfg.names.forEach((n, j) => { S.players[offId(n)] = { name: n, gc: g.created, joined: j + 1, left: false, votes: {}, rk: {}, av: KA.forName(n) }; });
   const used = new Set(g.usedc || []), cust = (O.cfg.cust || []).filter(t => !used.has(hashStr(t.trim().toLowerCase()).toString(36)));
   const stmts = ovBuild(g.n || 10, g.heat || 'all', [...new Set(cust)]);
   const usedc = [...used, ...stmts.filter(s => s.k === 'c').map(s => hashStr(s.t.toLowerCase()).toString(36))].slice(-300);
@@ -1525,9 +1496,11 @@ $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') joinGame($
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target && e.target.id === 'oname') { e.preventDefault(); act('oadd', {}); }
   if (e.key === 'Enter' && e.target && e.target.id === 'ovcust') { e.preventDefault(); act('ovadd', {}); }
-  if (e.key === 'Escape' && AV.open) act('avclose', {});
+  if (e.key === 'Escape' && ST.sheet) act('sheetclose', {});
 });
-$('name').addEventListener('input', () => { S.name = $('name').value.trim(); ls.set('wvo-name', S.name); });
+$('name').addEventListener('input', () => { S.name = $('name').value.trim(); saveName(); });
+/* Terug uit een ander spel: daar kan je naam of avatar aangepast zijn. */
+addEventListener('pageshow', e => { if (!e.persisted) return; S.av = KA.load(); if (!S.code) { S.name = ls.get('wvo-name') || ''; $('name').value = S.name; } rMe(); render(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   S.visSince = Date.now();
@@ -1535,11 +1508,12 @@ document.addEventListener('visibilitychange', () => {
   else if (S.code) askState(S.code);
   wake();
 });
-addEventListener('hashchange', () => { const hc = hashCode(); if (hc && hc !== S.code && !S.code) { $('codeIn').value = hc; if ($('name').value.trim()) joinGame(hc); } });
+addEventListener('hashchange', () => { const hc = hashCode(); if (hc && hc !== S.code && !S.code) { invited(hc); if ($('name').value.trim()) joinGame(hc, false, true); } });
 S.pid = ls.get('wvo-pid') || ('p' + Math.random().toString(36).slice(2, 12));
 ls.set('wvo-pid', S.pid);
-$('name').value = ls.get('wvo-name') || '';
-try { S.av = avOk(JSON.parse(ls.get('wvo-av') || 'null')); } catch { S.av = null; }
+$('name').value = ls.get('wvo-name') || ls.get('krabbel_name') || '';
+S.av = KA.load();
+rMe();
 staticTexts();
 storeInit();
 setInterval(tick, 250);

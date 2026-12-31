@@ -1,5 +1,6 @@
 // Krabbel-avatars: samengesteld uit onderdelen, getekend als SVG in de huisstijl (inktlijnen, stiftkleuren).
 // Een avatar is een lijst van 9 getallen, één per categorie in CATS.
+// Alle zes spellen gebruiken dit bestand: je maakt je avatar één keer (load/save/edit) en hij is overal hetzelfde.
 (function () {
   const INK = '#1D1B1A';
   const SKIN = ['#FFE3CC', '#F6C9A2', '#E6AA7C', '#C68757', '#9A603C', '#6B4128', '#A6E39A', '#9CCFFF'];
@@ -119,15 +120,12 @@
     const opt = (n, none) => (Math.random() < none ? 0 : 1 + r(n - 1));
     return [r(6), r(10), r(5), r(8), r(8), opt(8, .45), opt(8, .5), r(8), r(8)].map((v, i) => Math.min(v, CATS[i].n - 1));
   }
-  function svg(av, size) {
-    av = sanitize(av) || [0, 1, 0, 0, 0, 0, 0, 0, 0];
-    const [sk, hs, hci, ey, mo, fa, ha, sh, bg] = av;
+  // Het poppetje zonder rondje eromheen (voor tekeningen zoals die op het beginscherm).
+  function bust(av) {
+    const [sk, hs, hci, ey, mo, fa, ha, sh] = sanitize(av) || STD;
     const skin = SKIN[sk], hc = HAIRC[hci], sc = SHIRT[sh];
-    const id = 'kav' + (++uid);
     const [hb, hf] = hair(hs, hc);
-    const parts = [
-      `<circle cx="60" cy="60" r="57" fill="${BG[bg]}"/>`,
-      `<g clip-path="url(#${id})"><g transform="translate(0 4)">`,
+    return [
       hb,
       p('M50 76 L50 92 Q60 98 70 92 L70 76 Z', skin),
       p('M14 128 C16 99 36 88 60 88 C84 88 104 99 106 128 Z', sc),
@@ -140,12 +138,109 @@
       mouth(mo),
       fa !== 6 ? face(fa, hc) : '',
       hf,
-      hat(ha, sc),
-      '</g></g>',
-      `<circle cx="60" cy="60" r="57" fill="none" stroke="${INK}" stroke-width="3.4"/>`
-    ];
-    const s = size ? ` width="${size}" height="${size}"` : '';
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"${s} role="img" aria-label="Avatar"><defs><clipPath id="${id}"><circle cx="60" cy="60" r="56"/></clipPath></defs>${parts.join('')}</svg>`;
+      hat(ha, sc)
+    ].join('');
   }
-  window.KrabbelAvatar = { CATS, svg, random, sanitize };
+  function svg(av, size, cls) {
+    av = sanitize(av) || STD;
+    const id = 'kav' + (++uid), s = size ? ` width="${size}" height="${size}"` : '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"${s}${cls ? ` class="${cls}" aria-hidden="true"` : ' role="img" aria-label="Avatar"'}><defs><clipPath id="${id}"><circle cx="60" cy="60" r="56"/></clipPath></defs>` +
+      `<circle cx="60" cy="60" r="57" fill="${BG[av[8]]}"/><g clip-path="url(#${id})"><g transform="translate(0 4)">${bust(av)}</g></g>` +
+      `<circle cx="60" cy="60" r="57" fill="none" stroke="${INK}" stroke-width="3.4"/></svg>`;
+  }
+
+  // ---------- Eén avatar voor alle spellen ----------
+  const STD = [0, 1, 0, 0, 0, 0, 0, 0, 0], KEY = 'krabbel_av', NAMES = 'wvo-avs';
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (x) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (x) {} };
+  function hash(t) { let n = 2166136261; for (const ch of String(t)) n = Math.imul(n ^ ch.charCodeAt(0), 16777619); return n >>> 0; }
+  // Vaste avatar bij een naam of spelercode, voor wie er zelf (nog) geen heeft.
+  function from(seed) {
+    const q = i => hash(seed + '/' + i);
+    return [q(0) % 6, q(1) % 10, q(2) % 5, q(3) % 8, q(4) % 8, q(5) % 2 ? 0 : q(6) % 8, q(7) % 2 ? 0 : q(8) % 8, q(9) % 8, q(10) % 8];
+  }
+  // Avatars van vóór de nieuwe huisstijl (zes getallen: kleur, haar, ogen, neus, mond, wangen) worden zo goed mogelijk omgezet.
+  function oud(a) {
+    if (!Array.isArray(a) || a.length !== 6 || !a.every(v => Number.isInteger(v) && v >= 0 && v < 12)) return null;
+    const q = hash(a.join());
+    return sanitize([q % 6, [0, 2, 1, 6, 8, 1][a[1]], (q >>> 5) % 5, [0, 1, 4, 3][a[2]], [0, 7, 4, 2][a[4]], a[5] ? 1 : 0, 0, (q >>> 9) % 8, [3, 1, 0, 4, 2, 5, 1, 0, 7, 5, 7, 3][a[0]]]);
+  }
+  const nine = a => (Array.isArray(a) && a.length === CATS.length ? sanitize(a) : oud(a));
+  const any = (a, seed) => nine(a) || from(seed);
+  function load() {
+    let a = nine(get(KEY));
+    if (!a) { a = nine(get('wvotest_av')) || nine(get('wvo-av')) || random(); put(KEY, a); }
+    return a;
+  }
+  function save(a) { a = sanitize(a); if (a) put(KEY, a); return a; }
+  // Op één telefoon spelen er meer mensen: hun avatar hoort bij hun naam, ook in elk spel dezelfde.
+  const low = t => String(t || '').trim().toLowerCase();
+  const own = t => { try { return !!low(t) && low(t) === low(localStorage.getItem('wvo-name')); } catch (x) { return false; } };
+  function forName(t) { const m = get(NAMES) || {}; return own(t) ? load() : nine(m[low(t)]) || from('o-' + low(t)); }
+  function hasName(t) { return own(t) || !!nine((get(NAMES) || {})[low(t)]); }
+  function saveName(t, a) {
+    a = sanitize(a); if (!a || !low(t)) return a;
+    if (own(t)) return save(a);
+    const m = get(NAMES) || {}; delete m[low(t)]; m[low(t)] = a;
+    const k = Object.keys(m); k.slice(0, Math.max(0, k.length - 60)).forEach(x => { delete m[x]; });
+    put(NAMES, m); return a;
+  }
+  // Schrikgezicht: grote ogen en een open mond, zonder zonnebril of ooglapje.
+  function shock(a) { a = (sanitize(a) || STD).slice(); a[3] = 7; a[4] = 2; if (a[5] === 4 || a[5] === 7) a[5] = 0; return a; }
+
+  // Avatar maken: een venster over de hele pagina, op elke pagina hetzelfde.
+  const CSS = `.kav{position:fixed;inset:0;z-index:30;overflow-y:auto;overscroll-behavior:contain;background:#FFF6E6 radial-gradient(#EADBC0 1.3px,transparent 1.7px) 0 0/22px 22px;color:${INK};font:500 17px/1.4 Outfit,system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top,0px)) 16px 0}
+.kav *{box-sizing:border-box}.kav button{font-family:inherit;color:inherit;cursor:pointer}
+.kav-in{max-width:488px;margin:0 auto}
+.kav h2{font:400 26px/1.1 "Erica One","Arial Black",sans-serif;margin:0;text-shadow:2px 2px 0 #FFC531}
+.kav-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:16px;background:#FFE7A0;border:3px solid ${INK};border-radius:20px;box-shadow:5px 6px 0 ${INK};padding:12px 14px;margin:12px 0 16px}
+.kav-top .kav-big{flex:none;width:112px;height:112px;border-radius:50%;box-shadow:4px 5px 0 ${INK}}.kav-top p{margin:0 0 8px;font-size:15px;line-height:1.3}
+.kav svg{display:block;width:100%;height:100%}
+.kav-mini{background:#fff;border:2px solid ${INK};border-radius:10px;padding:7px 12px;font:700 15px Outfit,system-ui,sans-serif;box-shadow:0 2px 0 ${INK}}
+.kav-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.kav-tabs button{background:#fff;border:2.5px solid ${INK};border-radius:999px;padding:6px 13px;font:800 15px Outfit,system-ui,sans-serif;box-shadow:0 3px 0 ${INK}}
+.kav-tabs button[aria-pressed=true]{background:${INK};color:#fff}
+.kav-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kav-grid button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;background:#fff;border:2.5px solid ${INK};border-radius:16px;padding:8px 4px 6px;box-shadow:0 3px 0 ${INK};font:700 12px Outfit,system-ui,sans-serif}
+.kav-grid button[aria-pressed=true]{background:#FFC531}
+.kav-grid .k{width:100%;max-width:64px;aspect-ratio:1}.kav-grid i{width:44px;height:44px;border-radius:50%;border:3px solid ${INK};margin:6px 0}
+.kav-foot{position:sticky;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;padding:14px 0 max(16px,env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#FFF6E6 14px)}
+.kav-foot button{border:3px solid ${INK};border-radius:16px;padding:13px 8px;font:800 18px Outfit,system-ui,sans-serif;box-shadow:0 5px 0 ${INK};background:#FFFDF8}.kav-foot button:last-child{background:#22C39B}
+.kav button:active{transform:translateY(2px)}.kav button:focus-visible{outline:4px solid #3FA7F5;outline-offset:2px}`;
+  let open = null;
+  function edit(o) {
+    if (open) open();
+    if (!document.getElementById('kavcss')) { const st = document.createElement('style'); st.id = 'kavcss'; st.textContent = CSS; document.head.append(st); }
+    let av = (sanitize(o.av) || random()).slice(), cat = 1;
+    const back = document.activeElement, over = document.documentElement.style.overflow;
+    const el = document.createElement('div');
+    el.className = 'kav'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Avatar maken');
+    el.innerHTML = '<div class="kav-in"><h2></h2><div class="kav-top"><div class="kav-big"></div><div><p></p><button type="button" class="kav-mini" data-kav="dobbel">Verras me</button></div></div>' +
+      '<div class="kav-tabs"></div><div class="kav-grid"></div><div class="kav-foot"><button type="button" data-kav="annuleer">Annuleer</button><button type="button" data-kav="klaar">Klaar</button></div></div>';
+    const $ = q => el.querySelector(q);
+    $('h2').textContent = o.title || 'Jouw avatar';
+    $('p').textContent = o.text || 'Deze heb je in alle spellen.';
+    const draw = () => {
+      $('.kav-big').innerHTML = svg(av);
+      $('.kav-tabs').innerHTML = CATS.map((x, i) => `<button type="button" data-kav="cat" data-i="${i}" aria-pressed="${i === cat}">${x.label}</button>`).join('');
+      $('.kav-grid').innerHTML = CATS[cat].names.map((n, i) => {
+        const b = av.slice(); b[cat] = i;
+        return `<button type="button" data-kav="kies" data-i="${i}" aria-pressed="${av[cat] === i}">${CATS[cat].colors ? `<i style="background:${CATS[cat].colors[i]}"></i>` : `<span class="k">${svg(b)}</span>`}<span>${n}</span></button>`;
+      }).join('');
+    };
+    const close = () => { el.remove(); removeEventListener('keydown', esc); document.documentElement.style.overflow = over; open = null; if (back && back.isConnected) back.focus({ preventScroll: true }); };
+    const esc = x => { if (x.key === 'Escape') close(); };
+    el.onclick = x => {
+      const b = x.target.closest('[data-kav]'); if (!b) return;
+      const w = b.dataset.kav, i = Number(b.dataset.i);
+      if (w === 'annuleer') return close();
+      if (w === 'klaar') { const uit = av.slice(); close(); return o.done(uit); }
+      if (w === 'dobbel') av = random(); else if (w === 'cat') cat = i; else if (w === 'kies') av[cat] = i;
+      draw();
+      const f = el.querySelector(w === 'dobbel' ? '[data-kav=dobbel]' : `[data-kav=${w}][data-i="${i}"]`); if (f) f.focus({ preventScroll: true });
+    };
+    draw(); document.body.append(el); document.documentElement.style.overflow = 'hidden'; addEventListener('keydown', esc); open = close;
+    $('[data-kav=klaar]').focus({ preventScroll: true });
+  }
+  window.KrabbelAvatar = { CATS, svg, bust, random, sanitize, from, any, shock, load, save, forName, hasName, saveName, edit };
 })();
