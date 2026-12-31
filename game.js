@@ -968,7 +968,7 @@ function rOffQ(g) {
    Op de website staan alle spellen gratis open, ook om zelf te starten. */
 const GAMES = {
   wvo: { name: 'Meeste Stemmen', sub: 'Stem stiekem op wie het best bij de vraag past', min: 2, full: 'io.github.puria1998.wievanons.meestestemmen', price: '€ 1,99', tag: 'alle rondes' },
-  ov: { name: 'Op Volgorde', sub: 'Zet je vrienden op volgorde, van meest naar minst', min: 3, product: 'io.github.puria1998.wievanons.opvolgorde', price: '€ 1,99', tag: 'geen genade' },
+  ov: { name: 'Op Volgorde', sub: 'Zet iedereen op volgorde, van meest naar minst', min: 3, product: 'io.github.puria1998.wievanons.opvolgorde', price: '€ 1,99', tag: 'geen genade' },
   kb: { name: 'Krabbel', sub: 'Teken en raad wat je vrienden krabbelen', min: 2, product: 'io.github.puria1998.wievanons.krabbel', price: '€ 1,99', tag: 'teken of verlies', page: 'krabbel/index.html' }
 };
 /* Nieuwe spellen: op de website altijd, in de app alleen in de TestFlight-versie (app/build.mjs zet WVO_NIEUW aan, "testspellen" in app/package.json).
@@ -1067,7 +1067,7 @@ function rSheet() {
   if (!g) { el.hidden = true; el.innerHTML = ''; return; }
   const about = t === 'kb' ? `<p>Om de beurt krijgt iemand een geheim woord en tekent het op de telefoon. De rest ziet de tekening live verschijnen en raadt zo snel mogelijk. Hoe sneller je raadt, hoe meer punten, en wie goed tekent scoort ook.</p>
 <ul><li>Ruim 1000 woorden: Normaal, Pittig en 18+, plus eigen woorden</li><li>Maak je eigen getekende avatar</li><li>Op ieders eigen telefoon of samen op één telefoon</li></ul>` : t === 'wvo' ? `<p>Gratis speel je Meeste Stemmen met rondes van 15 vragen. Ontgrendel alle rondes en speel met 25, 40 of alle ${Q.length} vragen achter elkaar.</p>
-<ul><li>Rondes van 25, 40 of alle vragen</li><li>Online en offline op één telefoon</li><li>Je vrienden hebben niets nodig</li></ul>` : `<p>Je krijgt een stelling, bijvoorbeeld <i>Wie zou het eerst een tattoo laten zetten?</i>, en zet je vrienden in de volgorde die jij vindt. Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit. Aan het eind krijgt iedereen een titel.</p>
+<ul><li>Rondes van 25, 40 of alle vragen</li><li>Online en offline op één telefoon</li><li>Je vrienden hebben niets nodig</li></ul>` : `<p>Je krijgt een stelling, bijvoorbeeld <i>Wie zou het eerst een tattoo laten zetten?</i>, en zet iedereen in de volgorde die jij vindt, ook jezelf. Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit. Aan het eind krijgt iedereen een titel.</p>
 <ul><li>Ruim 470 stellingen: leuk, pittig en pikant</li><li>Rondes van 10, 20 of 30, plus eigen stellingen</li><li>Vanaf 3 spelers, ook offline op één telefoon</li></ul>`;
   let h = `<div class="card sbox" role="dialog" aria-modal="true" aria-label="${esc(g.name)}"><div class="shead">${gIcon(t, 64)}<div><h3>${esc(g.name)}</h3>${g.tag ? `<span class="stag">${esc(g.tag)}</span>` : ''}</div></div>${about}`;
   if (APP) {
@@ -1132,7 +1132,7 @@ function lobbyPlayers(g, ps, host, min) {
 }
 
 /* ---------- Op Volgorde ---------- */
-/* Bij elke stelling zet iedereen de anderen op volgorde (wie het best past eerst). Een plek wordt een getal van 0 (bovenaan)
+/* Bij elke stelling zet iedereen de hele groep op volgorde, ook zichzelf (wie het best past eerst). Een plek wordt een getal van 0 (bovenaan)
    tot 1 (onderaan); het gemiddelde daarvan is de volgorde van de groep. */
 const OV_LAB = { l: 'Leuk', p: 'Pittig', k: 'Pikant', c: 'Eigen stelling' };
 const OV_HEAT = [['all', 'Alles'], ['l', 'Leuk'], ['p', 'Pittig'], ['k', 'Pikant']];
@@ -1220,7 +1220,7 @@ function ovSave(pid, g, order) {
 }
 function ovSend() {
   const g = S.game; if (!g || g.status !== 'q') return;
-  const key = ovKey(g), others = active().filter(p => p.id !== S.pid).map(p => p.id);
+  const key = ovKey(g), others = active().map(p => p.id);
   ovSync(key);
   const order = OVL.order.filter(id => others.includes(id));
   if (order.length < others.length) { toast('Zet eerst iedereen op volgorde'); return; }
@@ -1335,21 +1335,21 @@ function rOvLobby(g) {
 function ovRankBox(g, who, others, key, send) {
   ovSync(key);
   const done = OVL.order.filter(id => others.some(p => p.id === id)).length;
-  return `<p class="hint">Tik je vrienden aan in volgorde. De eerste past het best.</p>
+  return `<p class="hint">Tik iedereen aan in volgorde, ook jezelf. De eerste past het best.</p>
 <div class="ranks">${others.map(p => {
     const i = OVL.order.indexOf(p.id);
-    return `<button class="rk" data-a="ovrk" data-id="${esc(p.id)}" aria-pressed="${i >= 0}"><span class="num">${i >= 0 ? i + 1 : ''}</span>${pface(p.id)}<span class="nm">${esc(p.name)}</span></button>`;
+    return `<button class="rk" data-a="ovrk" data-id="${esc(p.id)}" aria-pressed="${i >= 0}"><span class="num">${i >= 0 ? i + 1 : ''}</span>${pface(p.id)}<span class="nm">${esc(p.name)}${p.id === who ? ' <small>(jij)</small>' : ''}</span></button>`;
   }).join('')}</div>
 <div class="hostbar"><button class="btn" data-a="${send}"${done < others.length ? ' disabled' : ''}>${done < others.length ? `Nog ${others.length - done} te gaan` : send === 'ovsend' ? 'Insturen' : 'Insturen en doorgeven'}</button><button class="btn alt" data-a="ovreset"${OVL.order.length ? '' : ' disabled'}>Opnieuw</button></div>`;
 }
 function rOvQ(g) {
   const st = (g.stmts || [])[g.i] || { t: '?', k: 'l' }, ps = active(), key = ovKey(g);
-  const others = ps.filter(p => p.id !== S.pid), mine = (((S.players[S.pid] || {}).rk) || {})[key];
+  const mine = (((S.players[S.pid] || {}).rk) || {})[key];
   const done = ps.filter(p => Array.isArray((p.rk || {})[key]));
   ovMarkSeen(st);
   let h = ovTop(g) + `<div class="card qcard"><h2>${esc(st.t)}</h2></div>`;
   if (!S.players[S.pid]) h += `<p class="note">Je doet mee vanaf de volgende stelling.</p>`;
-  else if (!mine) h += ovRankBox(g, S.pid, others, key, 'ovsend');
+  else if (!mine) h += ovRankBox(g, S.pid, ps, key, 'ovsend');
   else h += `<div class="card mine"><b>Ingestuurd!</b><ol>${mine.map(id => `<li>${pface(id)}<span>${esc(nameOf(id))}</span></li>`).join('')}</ol></div>`;
   h += `<div class="voted"><span>Klaar: ${done.length} van ${ps.length}</span>${ps.map(p => pface(p.id, null, done.includes(p) ? 'on' : '')).join('')}</div>`;
   if (g.host === S.pid) h += `<div class="hostbar"><button class="btn" data-a="reveal"${done.length < 2 ? ' disabled' : ''}>${done.length < ps.length ? 'Uitslag nu tonen' : 'Uitslag tonen'}</button><button class="btn alt" data-a="skip">Overslaan</button></div>`;
@@ -1379,6 +1379,10 @@ function rOvReveal(g) {
     h += `<div class="card"><h3>De groep zegt</h3><div class="bars">${rows.map(([id, v], i) => `<div class="orow"><b>${i + 1}</b>${pface(id)}<span>${esc(nameOf(id))}</span><span class="tr"><i style="width:${Math.round((1 - v.avg) * 92 + 8)}%"></i></span></div>`).join('')}</div>`;
     const cont = rows.filter(r => r[1].n > 1).sort((a, b) => b[1].sd - a[1].sd)[0];
     if (cont && cont[1].sd > 0.2) h += `<p class="small" style="margin:12px 0 0">Meest omstreden: <b>${esc(nameOf(cont[0]))}</b>. Daar liepen de meningen het verst uiteen.</p>`;
+    const zelf = ovRanks(g, g.i).filter(r => r.order.length > 1 && S.players[r.voter]);
+    const boven = zelf.filter(r => r.order[0] === r.voter).map(r => r.voter), onder = zelf.filter(r => r.order[r.order.length - 1] === r.voter).map(r => r.voter);
+    if (boven.length) h += `<p class="small" style="margin:8px 0 0">Zette zichzelf bovenaan: <b>${esc(names(boven))}</b>.</p>`;
+    if (onder.length) h += `<p class="small" style="margin:8px 0 0">Zette zichzelf onderaan: <b>${esc(names(onder))}</b>.</p>`;
     h += `</div>`;
   }
   const my = (((S.players[S.pid] || {}).rk) || {})[key];
@@ -1419,7 +1423,7 @@ function rOv(g) {
 /* ---------- Op Volgorde offline: één telefoon gaat rond ---------- */
 function rOvOffSetup(g) {
   const names = O.cfg.names, cust = O.cfg.cust || [];
-  let h = `<div class="card offhead"><h3>Op Volgorde, offline</h3><p>Geen internet nodig. Eén telefoon gaat rond: iedereen zet de anderen stiekem op volgorde en geeft hem dan door.</p></div>`;
+  let h = `<div class="card offhead"><h3>Op Volgorde, offline</h3><p>Geen internet nodig. Eén telefoon gaat rond: iedereen zet de hele groep stiekem op volgorde, ook zichzelf, en geeft hem dan door.</p></div>`;
   h += offPlayersCard(names, 3);
   const open = ovOpen(cust, g);
   h += ovCustCard(open, 0, true);
@@ -1437,7 +1441,7 @@ function rOvOffQ(g) {
 <div class="voted"><span>Klaar: ${O.k} van ${O.turn.length}</span>${O.turn.map((id, j) => pface(id, null, j < O.k ? 'on' : '')).join('')}</div>
 <div class="hostbar"><button class="btn alt" data-a="skip">Stelling overslaan</button><button class="btn alt" data-a="ostop">Stoppen</button></div>`;
   } else {
-    h += `<p class="hint" style="margin-bottom:4px"><b>${esc(p.name)}</b> is aan de beurt.</p>` + ovRankBox(g, who, ps.filter(x => x.id !== who), `${ovKey(g)}-${O.k}`, 'ovoff');
+    h += `<p class="hint" style="margin-bottom:4px"><b>${esc(p.name)}</b> is aan de beurt.</p>` + ovRankBox(g, who, ps, `${ovKey(g)}-${O.k}`, 'ovoff');
   }
   $('playBox').innerHTML = h; show('play');
 }
@@ -1455,7 +1459,7 @@ function ovOffAct(a, d) {
     if (a === 'ovrk') return ovTap(d.id, key);
     if (a === 'ovreset') { OVL.order = []; return render(); }
     if (a === 'ovoff') {
-      const who = O.turn[O.k], others = active().filter(p => p.id !== who).map(p => p.id);
+      const who = O.turn[O.k], others = active().map(p => p.id);
       ovSync(key);
       const order = OVL.order.filter(id => others.includes(id));
       if (order.length < others.length) return;
@@ -1496,7 +1500,7 @@ function staticTexts() {
 <li>Hoe sneller je raadt, hoe meer punten. Wie goed tekent, scoort ook.</li>
 <li>Zonder internet geef je één telefoon door: de rest roept hun gok.</li>`;
     if (ov) ov.innerHTML = `<li>${FREE ? 'Eén iemand start Op Volgorde. De rest doet mee' : 'Op Volgorde koop je één keer. Alleen de host heeft het nodig: de rest doet gratis mee'} met de spelcode, in de app of via de gedeelde link.</li>
-<li>Bij elke stelling zet je je vrienden op volgorde: wie het best past eerst.</li>
+<li>Bij elke stelling zet je iedereen op volgorde, ook jezelf: wie het best past eerst.</li>
 <li>Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit.</li>
 <li>Bedenk ook eigen stellingen. Aan het eind krijgt iedereen een titel.</li>
 <li>Ook Op Volgorde kun je offline spelen op één telefoon.</li>`;
