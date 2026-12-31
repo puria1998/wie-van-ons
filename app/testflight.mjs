@@ -22,7 +22,9 @@ const OVER = `Wie van ons? is een verzameling partyspellen voor een groep vriend
 In deze testversie zitten drie nieuwe spellen: Op dezelfde golf, Bluffen en Doorgeefspel. Je vindt ze op het beginscherm met het label Test.`;
 const TESTEN = `Speel met een paar vrienden en let op of iedereen kan meedoen en of het spel goed doorloopt.
 
-- Nieuw, met het label Test: Op dezelfde golf, Bluffen en Doorgeefspel.
+- Nieuw: de hele app in één stijl, en één avatar die je in elk spel hebt.
+- Nieuw: bij Op Volgorde zet je ook jezelf op volgorde.
+- Met het label Test: Op dezelfde golf, Bluffen en Doorgeefspel.
 - Krabbel: tekenen en raden. Kopen kost in TestFlight niets.
 - Meeste Stemmen en Op Volgorde werken zoals je gewend bent.
 
