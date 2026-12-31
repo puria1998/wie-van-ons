@@ -1,5 +1,5 @@
 /* Maakt de app van Wie van ons? klaar om te bouwen, voor iPhone of Android.
-   1. Zet de website (index.html, game.js, questions.js en de map krabbel/) in www/, met lettertypes en de
+   1. Zet de website (index.html, game.js, questions.js en de map krabbel/) in www/, met de
       verbindingsbibliotheken erin, zodat de app ook zonder internet opent.
    2. Maakt of werkt het Xcode- of Android-project bij (Capacitor).
    3. Zet naam, versie, staand scherm, icoon en opstartscherm goed.
@@ -23,23 +23,22 @@ const build = String(process.env.BUILD_NUMBER || '1').replace(/\D/g, '') || '1';
 
 /* ---------- 1. webbestanden ---------- */
 fs.rmSync(www, { recursive: true, force: true });
-fs.mkdirSync(path.join(www, 'fonts'), { recursive: true });
+fs.mkdirSync(www, { recursive: true });
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const fontLinks = /<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\n<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin>\n<link href="https:\/\/fonts\.googleapis\.com\/css2[^"]*" rel="stylesheet">/;
-must(fontLinks.test(html), 'lettertype-links niet gevonden in index.html');
-const appCss = `<link rel="stylesheet" href="fonts.css">
-<style>
-body{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+/* De lettertypes staan in krabbel/fonts/ en komen met die map mee. */
+const appCss = `<style>
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 input{-webkit-user-select:text;user-select:text}
-</style>`;
-html = html.replace(fontLinks, appCss);
+</style>
+</head>`;
+must(html.includes('</head>'), 'einde van de kop van index.html niet gevonden');
+html = html.replace('</head>', appCss);
 /* Ruimte voor de statusbalk en het eiland van de iPhone. Staat onderaan, zodat het na de gewone opmaak komt. */
 const safeCss = `<style>
-.bar{padding-top:max(10px,env(safe-area-inset-top))}
-#avedit{padding-top:max(12px,env(safe-area-inset-top))}
+.bar,body.ingame .bar{padding-top:max(12px,env(safe-area-inset-top))}
 #sheet{padding-top:max(12px,env(safe-area-inset-top))}
 #atten{padding-top:max(20px,env(safe-area-inset-top))}
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:12;pointer-events:none}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--paper);z-index:12;pointer-events:none}
 </style>
 </body>`;
 must(html.includes('</body>'), 'einde van index.html niet gevonden');
@@ -48,7 +47,7 @@ const scripts = /<script src="questions\.js(\?v=\d+)?"><\/script>\n<script src="
 must(scripts.test(html), 'script-regels niet gevonden in index.html');
 html = html.replace(scripts, '<script src="native.js"></script>\n<script src="mqtt.min.js"></script>\n<script src="questions.js"></script>\n<script src="game.js"></script>');
 fs.writeFileSync(path.join(www, 'index.html'), html);
-for (const f of ['questions.js', 'game.js']) fs.copyFileSync(path.join(root, f), path.join(www, f));
+for (const f of ['questions.js', 'game.js', 'icoon.svg']) fs.copyFileSync(path.join(root, f), path.join(www, f));
 const game = fs.readFileSync(path.join(root, 'game.js'), 'utf8');
 must(game.includes('window.WVO_APP'), 'game.js heeft nog geen app-modus');
 fs.copyFileSync(path.join(here, 'native.js'), path.join(www, 'native.js'));
@@ -58,6 +57,7 @@ fs.copyFileSync(nm('mqtt/dist/mqtt.min.js'), path.join(www, 'mqtt.min.js'));
 const kbDst = path.join(www, 'krabbel');
 fs.cpSync(path.join(root, 'krabbel'), kbDst, { recursive: true });
 let kb = fs.readFileSync(path.join(kbDst, 'index.html'), 'utf8');
+must(html.includes('<script src="krabbel/avatar.js'), 'index.html laadt avatar.js niet');
 must(kb.includes('<script src="config.js"></script>'), 'config.js-regel niet gevonden in krabbel/index.html');
 kb = kb.replace('<script src="config.js"></script>', '<script src="../native.js"></script>\n<script src="config.js"></script>');
 fs.writeFileSync(path.join(kbDst, 'index.html'), kb);
@@ -78,33 +78,11 @@ if (platform === 'ios' && pkg.testspellen) {
   fs.writeFileSync(home, fs.readFileSync(home, 'utf8').replace('<script src="native.js"></script>', '<script>window.WVO_NIEUW = 1;</script>\n<script src="native.js"></script>'));
 }
 
-/* Lettertypes: Bagel Fat One (koppen) en Nunito 600/800/900, Latijns schrift. */
-const fonts = [
-  ['Bagel Fat One', 400, '@fontsource/bagel-fat-one/files/bagel-fat-one'],
-  ['Nunito', 600, '@fontsource/nunito/files/nunito'],
-  ['Nunito', 800, '@fontsource/nunito/files/nunito'],
-  ['Nunito', 900, '@fontsource/nunito/files/nunito']
-];
-const ranges = {
-  latin: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
-  'latin-ext': 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF'
-};
-let css = '';
-for (const [family, weight, base] of fonts) {
-  for (const sub of ['latin-ext', 'latin']) {
-    const file = `${base}-${sub}-${weight}-normal.woff2`;
-    const name = path.basename(file);
-    fs.copyFileSync(nm(file), path.join(www, 'fonts', name));
-    css += `@font-face{font-family:'${family}';font-style:normal;font-display:swap;font-weight:${weight};src:url(fonts/${name}) format('woff2');unicode-range:${ranges[sub]}}\n`;
-  }
-}
-fs.writeFileSync(path.join(www, 'fonts.css'), css);
-
 /* Android: andere woorden voor de winkel, en de ruimte voor status- en navigatiebalk komt uit de variabelen
    die Capacitor op Android zet (--safe-area-inset-*). Op de iPhone blijft env() gewoon werken. */
 if (platform === 'android') {
   const words = [['iPhone-app', 'app'], ['Apple-account', 'Google-account'], ['Aankopen lopen via Apple.', 'Aankopen lopen via Google Play.']];
-  for (const f of ['index.html', 'game.js', 'krabbel/index.html']) {
+  for (const f of ['index.html', 'game.js', 'krabbel/index.html', 'krabbel/avatar.js']) {
     const p = path.join(www, f);
     let t = fs.readFileSync(p, 'utf8');
     for (const [a, b] of words) t = t.split(a).join(b);
@@ -118,25 +96,28 @@ console.log('www klaar:', fs.readdirSync(www).join(', '));
 const run = cmd => execSync(cmd, { cwd: here, stdio: 'inherit' });
 
 /* ---------- icoon en opstartscherm: tekenwerk ---------- */
-const faceInner = new Function(game.slice(0, game.indexOf('\n{\n')) + '\nreturn faceInner;')();
-const hero = { nose: 2, eyes: 1, mouth: 3, hair: 1, col: '#74c0fc', cheeks: 1 };
-/* In de gezichten staat soms twee keer stroke-width in één tag; browsers nemen de laatste, de tekenaar hier wil er één. */
-const dedupe = svg => svg.replace(/<[a-z]+\b[^>]*>/g, tag => {
-  const seen = new Set(), parts = [...tag.matchAll(/\s([a-z-]+)="[^"]*"/g)].reverse().filter(m => !seen.has(m[1]) && seen.add(m[1])).reverse();
-  return tag.replace(/\s[a-z-]+="[^"]*"/g, '').replace(/^(<[a-z]+)/, '$1' + parts.map(m => m[0]).join(''));
-});
-const face = (cx, cy, size) => { const s = size / 48; return `<svg x="${cx - 32 * s}" y="${cy - 34 * s}" width="${64 * s}" height="${64 * s}" viewBox="0 0 64 64">${dedupe(faceInner('icon', hero))}</svg>`; };
-/* layer: 'bg' alleen de gele achtergrond met lichtbundel, 'fg' alleen het gezicht en de streepjes (doorzichtig), anders alles. */
+/* Zelfde tekenaar als de avatars in de spellen (krabbel/avatar.js): iemand die schrikt omdat iedereen wijst. */
+const KA = (w => { new Function('window', fs.readFileSync(path.join(root, 'krabbel/avatar.js'), 'utf8'))(w); return w.KrabbelAvatar; })({});
+const HERO = [1, 2, 0, 7, 2, 0, 0, 2, 0], INK = '#1D1B1A', SUN = '#FFC531', SHIRT = '#3FA7F5';
+/* layer: 'bg' alleen de gele achtergrond met stralen, 'fg' alleen het poppetje en de streepjes (doorzichtig),
+   'splash' het opstartscherm (papier met stippen en de avatar in een rondje), anders het hele icoon. */
 const art = (W, H, faceSize, withMarks, layer) => {
-  const cx = W / 2, cy = H / 2 + faceSize * 0.08, r = faceSize / 2;
-  const mk = withMarks ? (() => {
-    const y1 = cy - r * 1.42, y2 = cy - r * 1.18, w = r * 0.075;
-    return `<g stroke="#1d1020" stroke-width="${w}" stroke-linecap="round"><path d="M${cx} ${y1 - r * 0.06} V${y2 - r * 0.02}"/><path d="M${cx - r * 0.62} ${y1 + r * 0.16} l${r * 0.17} ${r * 0.17}"/><path d="M${cx + r * 0.62} ${y1 + r * 0.16} l${-r * 0.17} ${r * 0.17}"/></g>`;
-  })() : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-${layer === 'fg' ? '' : `<rect width="${W}" height="${H}" fill="#ffd23f"/>
-<polygon points="${cx - W * 0.16},0 ${cx + W * 0.16},0 ${cx + W * 0.46},${H} ${cx - W * 0.46},${H}" fill="#fff" opacity=".4"/>`}
-${layer === 'bg' ? '' : mk + face(cx, cy, faceSize)}</svg>`;
+  const cx = W / 2, splash = layer === 'splash', cy = H / 2 + (splash ? 0 : faceSize * 0.05), r = faceSize / 2, k = faceSize / 78, n = x => x.toFixed(2);
+  const marks = withMarks ? `<g stroke="#EF4B2A" stroke-width="${n(r * 0.1)}" stroke-linecap="round">` + [-0.62, -0.31, 0.31, 0.62].map(a => {
+    const p = q => `${n(cx + Math.sin(a) * r * q)} ${n(cy - Math.cos(a) * r * q)}`;
+    return `<path d="M${p(splash ? 1.22 : 1.24)} L${p(1.46)}"/>`;
+  }).join('') + '</g>' : '';
+  const rays = Array.from({ length: 12 }, (_, i) => {
+    const R = W + H, a = i * Math.PI / 6, p = b => `${n(cx + Math.cos(b) * R)},${n(cy + Math.sin(b) * R)}`;
+    return `<polygon points="${n(cx)},${n(cy)} ${p(a)} ${p(a + Math.PI / 12)}" fill="#FFD65E"/>`;
+  }).join('');
+  const step = Math.max(W, H) / 60, back = splash
+    ? `<defs><pattern id="stip" width="${n(step)}" height="${n(step)}" patternUnits="userSpaceOnUse"><circle cx="${n(step / 2)}" cy="${n(step / 2)}" r="${n(step * 0.065)}" fill="#EADBC0"/></pattern></defs><rect width="${W}" height="${H}" fill="#FFF6E6"/><rect width="${W}" height="${H}" fill="url(#stip)"/>`
+    : `<rect width="${W}" height="${H}" fill="${SUN}"/>${rays}`;
+  /* Het lijf loopt door tot onder de rand, ook als een telefoon het icoon verschuift of anders uitsnijdt. */
+  const pop = splash ? `<g transform="translate(${n(cx - r)} ${n(cy - r)})">${KA.svg(HERO, faceSize)}</g>`
+    : `<g transform="translate(${n(cx - 60 * k)} ${n(cy - 58 * k)}) scale(${n(k)})">${KA.bust(HERO)}<rect x="14" y="124" width="92" height="240" fill="${SHIRT}"/><path d="M14 124 V364 M106 124 V364" stroke="${INK}" stroke-width="3.2"/></g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${layer === 'fg' ? '' : back}${layer === 'bg' ? '' : marks + pop}</svg>`;
 };
 /* PNG zonder doorzichtigheid (Apple weigert een app-icoon met alfakanaal). */
 const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -177,6 +158,8 @@ if (platform === 'ios') {
     x = plistSet(x, 'UIRequiredDeviceCapabilities', '<array>\n\t\t<string>arm64</string>\n\t</array>');
     x = plistSet(x, 'UISupportedInterfaceOrientations', '<array>\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t</array>');
     x = plistSet(x, 'UIRequiresFullScreen', '<true/>');
+    /* De huisstijl is altijd licht (papier); zo blijven klok en batterij bovenin ook in de donkere modus leesbaar. */
+    x = plistSet(x, 'UIUserInterfaceStyle', '<string>Light</string>');
     /* Krabbel: "Bewaar of deel tekening" kan de tekening in Foto's zetten. Zonder deze tekst stopt de app dan. */
     x = plistSet(x, 'NSPhotoLibraryAddUsageDescription', "<string>Wie van ons? bewaart je Krabbel-tekening in Foto's als je daarom vraagt.</string>");
     return x;
@@ -193,7 +176,7 @@ if (platform === 'ios') {
   const iconSvg = art(1024, 1024, 640, true);
   fs.writeFileSync(path.join(here, 'icon.svg'), iconSvg);
   fs.writeFileSync(path.join(app, 'Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'), pngRGB(iconSvg, 1024, 1024));
-  const splash = pngRGB(art(2732, 2732, 520, true), 2732, 2732);
+  const splash = pngRGB(art(2732, 2732, 560, true, 'splash'), 2732, 2732);
   for (const f of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) fs.writeFileSync(path.join(app, 'Assets.xcassets/Splash.imageset', f), splash);
   console.log(`iOS-project klaar: versie ${pkg.version}, build ${build}, bundel-ID ${JSON.parse(fs.readFileSync(path.join(here, 'capacitor.config.json'), 'utf8')).appId}`);
 }

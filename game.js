@@ -1454,6 +1454,7 @@ function ovOffStart() {
 
 /* ---------- vaste teksten op de startpagina ---------- */
 function staticTexts() {
+  $('aantal').textContent = { 3: 'Drie', 6: 'Zes' }[Object.keys(GAMES).length] || 'Veel';
   const ol = $('howWvo'), ov = $('howOv'), sm = document.querySelector('#home details p.small');
   const link = `<a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacybeleid</a>`;
   if (APP) {

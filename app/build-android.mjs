@@ -41,21 +41,21 @@ export default function ({ here, pkg, build, run, must, art, pngRGB, Resvg }) {
     return x;
   });
 
-  /* Alleen staand, aankopen via Google Play, en een donkere/lichte achtergrond die past bij het spel. */
+  /* Alleen staand, aankopen via Google Play, en altijd de lichte papierkleur van de huisstijl als achtergrond. */
   edit(path.join(main, 'AndroidManifest.xml'), x => {
     if (!x.includes('android:screenOrientation')) x = x.replace('android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:screenOrientation="portrait"');
     if (!x.includes('com.android.vending.BILLING')) x = x.replace('<uses-permission android:name="android.permission.INTERNET" />', '<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="com.android.vending.BILLING" />');
     must(x.includes('screenOrientation="portrait"') && x.includes('vending.BILLING'), 'AndroidManifest.xml niet goed bijgewerkt');
     return x;
   });
-  put(path.join(res, 'values/wvo_colors.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="wvo_bg">#FFD23F</color>\n</resources>\n');
-  put(path.join(res, 'values-night/wvo_colors.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="wvo_bg">#221128</color>\n</resources>\n');
-  edit(path.join(res, 'values/ic_launcher_background.xml'), x => x.replace(/#[0-9A-Fa-f]{6}/, '#FFD23F'));
+  put(path.join(res, 'values/wvo_colors.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="wvo_bg">#FFF6E6</color>\n</resources>\n');
+  put(path.join(res, 'values-night/wvo_colors.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="wvo_bg">#FFF6E6</color>\n</resources>\n');
+  edit(path.join(res, 'values/ic_launcher_background.xml'), x => x.replace(/#[0-9A-Fa-f]{6}/, '#FFC531'));
   edit(path.join(res, 'values/strings.xml'), x => x.replace(/(<string name="app_name">)[^<]*/, '$1Wie van ons?').replace(/(<string name="title_activity_main">)[^<]*/, '$1Wie van ons?'));
   edit(path.join(res, 'values/styles.xml'), x => {
     if (!x.includes('@color/wvo_bg')) {
       x = x.replace('<item name="android:background">@null</item>', '<item name="android:background">@null</item>\n        <item name="android:windowBackground">@color/wvo_bg</item>');
-      x = x.replace('<item name="android:background">@drawable/splash</item>', '<item name="android:background">@drawable/splash</item>\n        <item name="windowSplashScreenBackground">#FFD23F</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>');
+      x = x.replace('<item name="android:background">@drawable/splash</item>', '<item name="android:background">@drawable/splash</item>\n        <item name="windowSplashScreenBackground">#FFF6E6</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>');
     }
     must(x.includes('@color/wvo_bg') && x.includes('windowSplashScreenBackground'), 'styles.xml niet goed bijgewerkt');
     return x;
@@ -102,9 +102,9 @@ public class MainActivity extends BridgeActivity {
   put(path.join(res, 'mipmap-anydpi-v26/ic_launcher.xml'), layered);
   put(path.join(res, 'mipmap-anydpi-v26/ic_launcher_round.xml'), layered);
 
-  /* Opstartscherm voor oudere Android-versies (vanaf Android 12 toont het systeem het icoon op geel). */
+  /* Opstartscherm voor oudere Android-versies (vanaf Android 12 toont het systeem het icoon op de papierkleur). */
   const splashes = { 'drawable': [480, 320], 'drawable-port-mdpi': [320, 480], 'drawable-port-hdpi': [480, 800], 'drawable-port-xhdpi': [720, 1280], 'drawable-port-xxhdpi': [960, 1600], 'drawable-port-xxxhdpi': [1280, 1920], 'drawable-land-mdpi': [480, 320], 'drawable-land-hdpi': [800, 480], 'drawable-land-xhdpi': [1280, 720], 'drawable-land-xxhdpi': [1600, 960], 'drawable-land-xxxhdpi': [1920, 1280] };
-  for (const [d, [W, H]] of Object.entries(splashes)) put(path.join(res, d, 'splash.png'), pngRGB(art(W, H, Math.min(W, H) * 0.32, true), W, H));
+  for (const [d, [W, H]] of Object.entries(splashes)) put(path.join(res, d, 'splash.png'), pngRGB(art(W, H, Math.min(W, H) * 0.36, true, 'splash'), W, H));
 
   /* Icoon voor de Play Store (512 x 512). */
   put(path.join(here, 'store-android/icon-512.png'), pngRGB(art(512, 512, 320, true), 512, 512));
