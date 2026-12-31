@@ -61,7 +61,7 @@ let kb = fs.readFileSync(path.join(kbDst, 'index.html'), 'utf8');
 must(kb.includes('<script src="config.js"></script>'), 'config.js-regel niet gevonden in krabbel/index.html');
 kb = kb.replace('<script src="config.js"></script>', '<script src="../native.js"></script>\n<script src="config.js"></script>');
 fs.writeFileSync(path.join(kbDst, 'index.html'), kb);
-for (const f of ['peerjs.min.js', 'avatar.js', 'packs.js', 'config.js']) must(fs.existsSync(path.join(kbDst, f)), `krabbel/${f} ontbreekt`);
+for (const f of ['peerjs.min.js', 'verbind.js', 'avatar.js', 'packs.js', 'config.js']) must(fs.existsSync(path.join(kbDst, f)), `krabbel/${f} ontbreekt`);
 
 /* Nieuwe spellen om te testen (map test/): alleen in de iPhone-app, en alleen als "testspellen" in package.json aan staat.
    Zet dat uit voor een versie die naar de App Store gaat zonder deze spellen. */
@@ -75,14 +75,6 @@ if (platform === 'ios' && pkg.testspellen) {
     ['<main>\n', '<main>\n  <a class="wvo-back" href="../index.html">‹ Alle spellen</a>\n']
   ]) { must(t.includes(a), `"${a.trim()}" niet gevonden in test/index.html`); t = t.replace(a, b); }
   fs.writeFileSync(path.join(dst, 'index.html'), t);
-  /* Krabbel krijgt in de testversie dezelfde reserveverbinding. De deellink gaat dan naar de testpagina, die hem ook heeft. */
-  const kbFile = path.join(kbDst, 'index.html');
-  let k = fs.readFileSync(kbFile, 'utf8');
-  for (const [x, y] of [
-    ['<script src="config.js"></script>', `<script src="config.js"></script>\n<script>KRABBEL_CONFIG.webUrl = 'https://puria1998.github.io/wie-van-ons/test/krabbel.html';</script>`],
-    ['<script>\n(async()=>{', '<script src="../nieuw/verbind.js"></script>\n<script>\n(async()=>{']
-  ]) { must(k.includes(x), `"${x.trim()}" niet gevonden in krabbel/index.html`); k = k.replace(x, y); }
-  fs.writeFileSync(kbFile, k);
   const home = path.join(www, 'index.html');
   fs.writeFileSync(home, fs.readFileSync(home, 'utf8').replace('<script src="native.js"></script>', '<script>window.WVO_NIEUW = 1;</script>\n<script src="native.js"></script>'));
 }

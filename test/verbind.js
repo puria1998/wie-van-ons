@@ -1,4 +1,4 @@
-/* Reserveverbinding voor de testversie. Telefoons verbinden eerst rechtstreeks met elkaar (PeerJS).
+/* Reserveverbinding voor Krabbel en de nieuwe spellen in test/. Telefoons verbinden eerst rechtstreeks met elkaar (PeerJS).
    Lukt dat na een paar seconden niet (sommige wifi- en mobiele netwerken houden het tegen), dan lopen de berichten
    via dezelfde berichtenservers als Meeste Stemmen (MQTT). Dit bestand vervangt window.Peer; de spellen merken er niets van. */
 (() => {
