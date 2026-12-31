@@ -47,6 +47,8 @@ function face(seed, o, cls = '') {
 {
 /* In de App Store-app (window.WVO_APP) is het drankspel een strafmodus en staat 18+ standaard uit. De website blijft zoals hij is. */
 const APP = !!window.WVO_APP;
+/* Gratis Android-versie (app/native.js en app/free-apk.mjs): alles staat open en er zijn geen aankopen. */
+const FREE = APP && !!window.WVO_FREE;
 const WEB_URL = 'https://puria1998.github.io/wie-van-ons/';
 const PRIVACY_URL = WEB_URL + 'privacy.html';
 if (APP) { const f = QCATS.find(c => c.id === 'feest'); if (f) f.label = 'Feest & uitgaan'; }
@@ -1095,13 +1097,13 @@ function gIcon(t, size) {
 function rGames() {
   const el = $('games'); if (!el) return;
   el.innerHTML = Object.keys(GAMES).map(id => {
-    const g = GAMES[id], price = !g.product || !APP ? 'Gratis' : owns(id) ? 'Gekocht' : priceOf(id);
+    const g = GAMES[id], price = !g.product || !APP || FREE ? 'Gratis' : owns(id) ? 'Gekocht' : priceOf(id);
     return `<button class="gtile" data-a="pick" data-g="${id}" aria-pressed="${ST.pick === id}">${gIcon(id, 52)}<span class="gtx"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small></span><span class="gprice${APP && g.product && !owns(id) ? ' paid' : ''}">${esc(!g.test ? price : APP ? 'Test' : 'Nieuw')}</span></button>`;
-  }).join('') + (APP && ST.pick === 'wvo' && !owns('wvo') ? `<button class="link gup" data-a="sheet" data-g="wvo">Rondes van 25, 40 of alle vragen? Ontgrendel voor ${esc(priceOf('wvo'))}</button>` : '');
+  }).join('') + (APP && !FREE && ST.pick === 'wvo' && !owns('wvo') ? `<button class="link gup" data-a="sheet" data-g="wvo">Rondes van 25, 40 of alle vragen? Ontgrendel voor ${esc(priceOf('wvo'))}</button>` : '');
   const nb = document.querySelector('#home [data-a=new]');
   if (nb) nb.textContent = ST.pick === 'wvo' ? 'Nieuw spel starten' : canHost(ST.pick) ? `${GAMES[ST.pick].name} starten` : `Ontgrendel voor ${priceOf(ST.pick)}`;
   if (GAMES[ST.pick].page) homeButtons(true); else if (!S.ready) homeButtons(false);
-  const rs = $('restoreBtn'); if (rs) rs.hidden = !(APP && window.WVO_STORE);
+  const rs = $('restoreBtn'); if (rs) rs.hidden = !(APP && window.WVO_STORE) || FREE;
 }
 /* Kleur en naam bovenin passen zich aan het spel aan. */
 function theme(t) {
@@ -1486,19 +1488,19 @@ function staticTexts() {
 <li>Met de strafmodus aan krijgt wie de meeste stemmen krijgt 2 strafpunten (4 als het unaniem is). Stemt iedereen op iemand anders, dan krijgt iedereen met een stem 1 strafpunt.</li>
 <li>Niet op tijd gestemd terwijl de strafmodus aanstaat? Dan gaat het alarm af en krijg je een strafopdracht.</li>
 <li>Aan het eind is er geen winnaar: iedereen krijgt een titel die past bij hoe het spel liep.</li>
-<li>Geen internet, bijvoorbeeld in het vliegtuig? Kies Offline spelen en laat één telefoon rondgaan.</li>
-<li>Rondes van 15 vragen zijn gratis. Rondes van 25, 40 of alle vragen ontgrendel je één keer; alleen de host heeft dat nodig.</li>`;
+<li>Geen internet, bijvoorbeeld in het vliegtuig? Kies Offline spelen en laat één telefoon rondgaan.</li>${FREE ? '' : `
+<li>Rondes van 15 vragen zijn gratis. Rondes van 25, 40 of alle vragen ontgrendel je één keer; alleen de host heeft dat nodig.</li>`}`;
     const kb = $('howKb');
-    if (kb) kb.innerHTML = `<li>Krabbel koop je één keer, met alle woordpakketten. Alleen de host heeft het nodig: de rest doet gratis mee met de kamercode, in de app of via de gedeelde link.</li>
+    if (kb) kb.innerHTML = `<li>${FREE ? 'Eén iemand start Krabbel. De rest doet mee' : 'Krabbel koop je één keer, met alle woordpakketten. Alleen de host heeft het nodig: de rest doet gratis mee'} met de kamercode, in de app of via de gedeelde link.</li>
 <li>Om de beurt teken je een geheim woord. De rest raadt zo snel mogelijk wat het is.</li>
 <li>Hoe sneller je raadt, hoe meer punten. Wie goed tekent, scoort ook.</li>
 <li>Zonder internet geef je één telefoon door: de rest roept hun gok.</li>`;
-    if (ov) ov.innerHTML = `<li>Op Volgorde koop je één keer. Alleen de host heeft het nodig: de rest doet gratis mee met de spelcode, in de app of via de gedeelde link.</li>
+    if (ov) ov.innerHTML = `<li>${FREE ? 'Eén iemand start Op Volgorde. De rest doet mee' : 'Op Volgorde koop je één keer. Alleen de host heeft het nodig: de rest doet gratis mee'} met de spelcode, in de app of via de gedeelde link.</li>
 <li>Bij elke stelling zet je je vrienden op volgorde: wie het best past eerst.</li>
 <li>Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit.</li>
 <li>Bedenk ook eigen stellingen. Aan het eind krijgt iedereen een titel.</li>
 <li>Ook Op Volgorde kun je offline spelen op één telefoon.</li>`;
-    if (sm) sm.innerHTML = `Niemand heeft een account nodig. Online spelen loopt via een gratis openbare server; alleen namen, avatars, stemmen en eigen stellingen gaan daarheen, en die worden na twee dagen gewist. Bij Krabbel gaan namen, avatars, tekeningen en gokken rechtstreeks naar de andere spelers; een gratis verbindingsdienst (PeerJS) brengt de telefoons met elkaar in contact. Aankopen lopen via Apple. ${link}`;
+    if (sm) sm.innerHTML = `Niemand heeft een account nodig. Online spelen loopt via een gratis openbare server; alleen namen, avatars, stemmen en eigen stellingen gaan daarheen, en die worden na twee dagen gewist. Bij Krabbel gaan namen, avatars, tekeningen en gokken rechtstreeks naar de andere spelers; een gratis verbindingsdienst (PeerJS) brengt de telefoons met elkaar in contact. ${FREE ? '' : 'Aankopen lopen via Apple. '}${link}`;
     const big = document.querySelector('#atten .atten-big'); if (big) big.textContent = 'TE LAAT!';
     const gl = document.querySelector('#atten .glass'); if (gl) gl.remove();
     const b = document.querySelector('#atten [data-a=attendone]'); if (b) b.textContent = 'Opdracht gedaan';

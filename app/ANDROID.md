@@ -1,5 +1,11 @@
 # Wie van ons? op Android en Google Play
 
+**Stand 31 december 2026.** De app staat in Play Console (app-ID 4973326034222484928, persoonlijk account "Wie van ons? Vriendenspel"). Android begint **gratis**: `"androidGratis": true` in `package.json`. Alle spellen staan open en er zijn geen aankopen, dus Google toont geen adres in de winkel. Later toch betaald:
+
+1. Zet `androidGratis` op `false` en gebruik in `store-android/listing.json` de tekst `fullDescriptionBetaald`.
+2. Stel het betalingsprofiel in en maak de drie producten (zie onder).
+3. Vul in Play Console opnieuw in: Inloggegevens ("Ja", er zijn betaalde onderdelen) en Contentclassificaties (digitale aankopen: "Ja").
+
 Dezelfde app als op de iPhone, met dezelfde drie spellen en dezelfde aankopen (€ 1,99 per stuk, alleen de host betaalt). GitHub bouwt de Android-app op een Linux-machine in de cloud: `.github/workflows/android.yml`.
 
 ## Wat de bouwstraat doet

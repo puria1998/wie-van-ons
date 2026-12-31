@@ -20,8 +20,7 @@ window.WVO_APP = 1;
      niet een aankoop die nog op betaling wacht. */
   var NP = function () { return P().NativePurchases; };
   var done = function (t) { return !!t && !t.revocationDate && (!ANDROID || t.purchaseState == null || String(t.purchaseState) === '1' || t.purchaseState === 'PURCHASED'); };
-  /* Tijdelijke Android-apk buiten Google Play (WVO_FREE staat alleen in die apk, niet in de app-bundel voor Play):
-     alle spellen staan open, want betalen kan daar niet. */
+  /* Gratis Android-versie (WVO_FREE, gezet door free-apk.mjs): alle spellen staan open en er zijn geen aankopen. */
   var FREE_IDS = ['io.github.puria1998.wievanons.meestestemmen', 'io.github.puria1998.wievanons.opvolgorde', 'io.github.puria1998.wievanons.krabbel'];
   if (ANDROID && window.WVO_FREE) {
     window.WVO_STORE = {
