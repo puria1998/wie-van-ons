@@ -54,7 +54,7 @@ WAT ER IN ZIT
 
 EXTRA SPEL: OP VOLGORDE (in-app-aankoop, eenmalig € 1,99)
 Je krijgt een stelling, zoals "Wie zou het eerst een tattoo laten zetten?", en zet iedereen in de volgorde die jij vindt, ook jezelf. Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit. Aan het eind krijgt iedereen een titel, van Favoriet van de Groep tot Eeuwige Laatste.
-• Ruim 470 stellingen: leuk, pittig en pikant
+• Ruim 360 stellingen: leuk, pittig en pikant
 • Rondes van 10, 20 of 30 stellingen, plus eigen stellingen van de groep
 • Alleen de host koopt het spel: vrienden doen gratis mee, in de app of via de link
 • Ook offline te spelen op één telefoon

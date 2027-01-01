@@ -1041,7 +1041,7 @@ function rSheet() {
   const about = t === 'kb' ? `<p>Om de beurt krijgt iemand een geheim woord en tekent het op de telefoon. De rest ziet de tekening live verschijnen en raadt zo snel mogelijk. Hoe sneller je raadt, hoe meer punten, en wie goed tekent scoort ook.</p>
 <ul><li>Ruim 1000 woorden: Normaal, Pittig en 18+, plus eigen woorden</li><li>Maak je eigen getekende avatar</li><li>Op ieders eigen telefoon of samen op één telefoon</li></ul>` : t === 'wvo' ? `<p>Gratis speel je Meeste Stemmen met rondes van 15 vragen. Ontgrendel alle rondes en speel met 25, 40 of alle ${Q.length} vragen achter elkaar.</p>
 <ul><li>Rondes van 25, 40 of alle vragen</li><li>Online en offline op één telefoon</li><li>Je vrienden hebben niets nodig</li></ul>` : `<p>Je krijgt een stelling, bijvoorbeeld <i>Wie zou het eerst een tattoo laten zetten?</i>, en zet iedereen in de volgorde die jij vindt, ook jezelf. Daarna zie je de volgorde van de groep, wie het meest omstreden is en hoe goed jij met de rest op één lijn zit. Aan het eind krijgt iedereen een titel.</p>
-<ul><li>Ruim 470 stellingen: leuk, pittig en pikant</li><li>Rondes van 10, 20 of 30, plus eigen stellingen</li><li>Vanaf 3 spelers, ook offline op één telefoon</li></ul>`;
+<ul><li>Ruim 360 stellingen: leuk, pittig en pikant</li><li>Rondes van 10, 20 of 30, plus eigen stellingen</li><li>Vanaf 3 spelers, ook offline op één telefoon</li></ul>`;
   let h = `<div class="card sbox" role="dialog" aria-modal="true" aria-label="${esc(g.name)}"><div class="shead">${gIcon(t, 64)}<div><h3>${esc(g.name)}</h3>${g.tag ? `<span class="stag">${esc(g.tag)}</span>` : ''}</div></div>${about}`;
   if (APP) {
     h += `<p class="small">Eenmalig ${esc(priceOf(t))}, geen abonnement. ${t === 'wvo' ? 'Alleen jij als host hebt het nodig: je vrienden doen gratis mee.' : 'Alleen jij als host hebt het spel nodig: je vrienden doen gratis mee, in de app of via de gedeelde link.'}</p>
@@ -1108,10 +1108,12 @@ function lobbyPlayers(g, ps, host, min) {
 const OV_LAB = { l: 'Leuk', p: 'Pittig', k: 'Pikant', c: 'Eigen stelling' };
 const OV_HEAT = [['all', 'Alles'], ['l', 'Leuk'], ['p', 'Pittig'], ['k', 'Pikant']];
 const OV_POOL = (() => {
-  const out = [], stems = ['Wie zou het eerst ', 'Wie zou als laatste ', 'Wie zou het meest waarschijnlijk '];
+  const out = [], stems = ['Wie zou het eerst ', 'Wie zou het meest waarschijnlijk '];
+  /* "Het eerst ... nooit" is geen goede zin; die twee krijgen alleen "het meest waarschijnlijk". */
+  const nooit = a => / nooit (toegeven|meer vergeten)$/.test(a);
   if (typeof OV_A === 'undefined') return out;
   for (const k of 'lpk') {
-    OV_A[k].split(';').forEach(a => stems.forEach(s => out.push({ k, key: a, t: s + a + '?' })));
+    OV_A[k].split(';').forEach(a => stems.slice(nooit(a) ? 1 : 0).forEach(s => out.push({ k, key: a, t: s + a + '?' })));
     OV_J[k].split(';').forEach(a => ['het meest ', 'het minst '].forEach(s => out.push({ k, key: 'j' + a, t: 'Wie van ons is ' + s + a + '?' })));
     OV_F[k].split(';').forEach(t => out.push({ k, key: t, t }));
   }
