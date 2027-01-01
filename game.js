@@ -212,7 +212,7 @@ async function findGame(code) {
   return null;
 }
 /* Binnengekomen via een gedeelde link: een kaart bovenaan, zodat je niet langs alle spellen hoeft te scrollen. */
-function invited(code) { S.inv = code; $('inviteCode').textContent = code || ''; $('invite').hidden = !code; }
+function invited(code) { S.inv = code; $('inviteCode').textContent = code || ''; $('invite').hidden = !code; if (code) $('codeIn').value = code; }
 async function connect(resume) {
   setStatus('Verbinden…');
   if (navigator.onLine === false) setStatus('Geen internet. Offline spelen op één telefoon kan wel.', true);
@@ -511,7 +511,11 @@ function act(a, d) {
   if (O.on) return offAct(a, d);
   if (a === 'offline') return offEnter();
   if (a === 'new') return createGame();
-  if (a === 'join') return d.link ? joinGame(S.inv, false, true) : joinGame($('codeIn').value);
+  if (a === 'join') {
+    /* De code uit de link staat ook onderaan ingevuld; die knop moet dan hetzelfde doen. */
+    const code = d.link ? S.inv : $('codeIn').value.trim().toUpperCase();
+    return joinGame(code, false, !!S.inv && code === S.inv);
+  }
   if (!g) return;
   if (a === 'share') return share();
   if (a === 'leave') return leaveGame();
