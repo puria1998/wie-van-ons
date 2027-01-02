@@ -7,7 +7,7 @@ De app heet **Wie van ons?** (in de App Store: Wie van ons? Vriendenspel) en hee
 - **Op Volgorde**: eenmalige in-app-aankoop van € 1,99.
 - **Krabbel** (vanaf versie 1.1): tekenen en raden, eenmalige in-app-aankoop van € 1,99 met alle woordpakketten. Krabbel is gemaakt door een vriend (github.com/martijnroel294-cmd/Krabbel) en staat in de map `krabbel/` met een eigen pagina, eigen stijl en een rechtstreekse verbinding tussen de telefoons (PeerJS).
 
-Alleen wie een spel start (de host) heeft een aankoop nodig; de rest doet gratis mee, in de app of via de website. Op de website staan alle zes spellen gratis open, ook om zelf te starten (sinds 31 december 2026).
+Alleen wie een spel start (de host) heeft een aankoop nodig; de rest doet gratis mee, in de app of via de website. Op de website staan alle spellen gratis open, ook om zelf te starten (sinds 31 december 2026).
 
 Verschillen met de website:
 - Strafmodus (strafpunten en onschuldige opdrachten) in plaats van het drankspel. Apple weigert drankspel-apps.
@@ -61,6 +61,8 @@ Een nieuw betaald spel krijgt een eigen product-ID. Zet het in `GAMES` bovenin h
 ## Nieuwe spellen testen
 
 Op dezelfde golf, Bluffen en Doorgeefspel staan in de map `test/`. Ze zitten alleen in de iPhone-app als `"testspellen": true` in `package.json` staat (tegels met "Test", gratis te starten). Zet dat op `false` voor een versie die zonder deze spellen naar de App Store gaat.
+
+Vieze Vijf (18+) staat in dezelfde map, met de vragen in `test/vijf.js`. Dat spel staat alleen op de website: `build.mjs` laat het vragenbestand weg en `game.js` toont de tegel niet in de app.
 
 ## Krabbel bijwerken
 

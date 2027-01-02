@@ -956,6 +956,8 @@ if (!APP || window.WVO_NIEUW) Object.assign(GAMES, {
   bluf: { name: 'Bluffen', sub: 'Verzin iets en lieg overtuigend', min: 2, test: true, page: NIEUW },
   door: { name: 'Doorgeefspel', sub: 'Eén zin gaat rond en ontspoort', min: 3, test: true, page: NIEUW }
 });
+/* Vieze Vijf heeft 18+ vragen en staat alleen op de website. */
+if (!APP) GAMES.vijf = { name: 'Vieze Vijf', sub: 'Voorspel elkaars top 5', min: 2, test: true, page: NIEUW, label: '18+' };
 const gType = g => (g && g.type === 'ov' ? 'ov' : 'wvo');
 const qCount = g => (gType(g) === 'ov' ? (g.stmts || []).length : g.order.length);
 const ST = { pick: GAMES[ls.get('wvo-pick')] ? ls.get('wvo-pick') : 'wvo', owned: new Set(), prices: {}, busy: false, sheet: null };
@@ -1065,7 +1067,8 @@ function gIcon(t, size) {
     kb: ['#FFF6E6', `<path d="M12 44 C18 30 24 50 31 36 S42 26 47 40" fill="none" stroke="#EF4B2A" stroke-width="5" stroke-linecap="round"/><g transform="rotate(40 44 22)"><rect x="38" y="6" width="12" height="28" rx="3" fill="#FFC531" stroke="${k}" stroke-width="2.5"/><path d="M38 34 L44 44 L50 34 Z" fill="#FFF6E6" stroke="${k}" stroke-width="2.5" stroke-linejoin="round"/><path d="M42.5 41.5 L44 44 L45.5 41.5 Z" fill="${k}"/></g>`],
     golf: ['#D3ECFF', `<path d="M12 38 q5 -12 10 0 t10 0 t10 0 t10 0" fill="none" stroke="#3FA7F5" stroke-width="5" stroke-linecap="round"/><circle cx="42" cy="21" r="8" fill="#EF4B2A" stroke="${k}" stroke-width="2.5"/>`],
     bluf: ['#EF4B2A', `<path d="M12 15 h40 v25 h-22 l-10 10 v-10 h-8 z" fill="#fff" stroke="${k}" stroke-width="2.5" stroke-linejoin="round"/><path d="M26 24 q6 -6 11 0 q2 5 -5 7" fill="none" stroke="${k}" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="35.5" r="2.2" fill="${k}"/>`],
-    door: ['#BBA9FF', `<rect x="11" y="14" width="25" height="19" rx="4" fill="#fff" stroke="${k}" stroke-width="2.5"/><path d="M16 27 q5 -9 8 -2 t7 -4" fill="none" stroke="#EF4B2A" stroke-width="3" stroke-linecap="round"/><path d="M42 21 q11 3 6 17 m-6 -4 l5.5 5 l6 -4.5" fill="none" stroke="${k}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 44 h24 M14 51 h16" stroke="${k}" stroke-width="3.5" stroke-linecap="round"/>`]
+    door: ['#BBA9FF', `<rect x="11" y="14" width="25" height="19" rx="4" fill="#fff" stroke="${k}" stroke-width="2.5"/><path d="M16 27 q5 -9 8 -2 t7 -4" fill="none" stroke="#EF4B2A" stroke-width="3" stroke-linecap="round"/><path d="M42 21 q11 3 6 17 m-6 -4 l5.5 5 l6 -4.5" fill="none" stroke="${k}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 44 h24 M14 51 h16" stroke="${k}" stroke-width="3.5" stroke-linecap="round"/>`],
+    vijf: ['#FF7EB9', `<g fill="#fff" stroke="${k}" stroke-width="2.5"><rect x="12" y="33" width="12" height="20" rx="2.5"/><rect x="26" y="20" width="12" height="33" rx="2.5" fill="#FFC531"/><rect x="40" y="39" width="12" height="14" rx="2.5"/></g><path d="M32 16.5 C27 12.5 26 8.5 29 7.5 C31 7 32 9 32 9 C32 9 33 7 35 7.5 C38 8.5 37 12.5 32 16.5 Z" fill="#EF4B2A" stroke="${k}" stroke-width="2" stroke-linejoin="round"/>`]
   }, [bg, inner] = art[t] || art.wvo, id = 'gi' + (gIcon.n = (gIcon.n || 0) + 1);
   return `<svg class="gico" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="${id}"><rect x="3" y="3" width="58" height="58" rx="16"/></clipPath></defs><rect x="3" y="3" width="58" height="58" rx="16" fill="${bg}"/><g clip-path="url(#${id})">${inner}</g><rect x="3" y="3" width="58" height="58" rx="16" fill="none" stroke="${k}" stroke-width="3"/></svg>`;
 }
@@ -1074,8 +1077,8 @@ function rGames() {
   el.innerHTML = Object.keys(GAMES).map(id => {
     const g = GAMES[id], buy = APP && !FREE;
     /* Een label staat er alleen als het iets zegt: nieuw, gratis naast betaalde spellen, of de prijs. */
-    const tag = g.test ? (APP ? 'Test' : 'Nieuw') : !buy ? '' : !g.product ? 'Gratis' : owns(id) ? 'Gekocht' : priceOf(id);
-    return `<button class="gtile" data-a="pick" data-g="${id}" aria-pressed="${ST.pick === id}">${gIcon(id, 54)}<span class="gtx"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small></span>${tag ? `<span class="gprice${buy && g.product && !owns(id) ? ' paid' : ''}">${esc(tag)}</span>` : ''}</button>`;
+    const tag = g.test ? (APP ? 'Test' : g.label || 'Nieuw') : !buy ? '' : !g.product ? 'Gratis' : owns(id) ? 'Gekocht' : priceOf(id);
+    return `<button class="gtile" data-a="pick" data-g="${id}" aria-pressed="${ST.pick === id}">${gIcon(id, 54)}<span class="gtx"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small></span>${tag ? `<span class="gprice${g.label ? ' vol' : buy && g.product && !owns(id) ? ' paid' : ''}">${esc(tag)}</span>` : ''}</button>`;
   }).join('') + (APP && !FREE && ST.pick === 'wvo' && !owns('wvo') ? `<button class="link gup" data-a="sheet" data-g="wvo">Rondes van 25, 40 of alle vragen? Ontgrendel voor ${esc(priceOf('wvo'))}</button>` : '');
   const oc = $('orCode'); if (oc) oc.textContent = `of doe mee met een code van ${GAMES[ST.pick].name}`;
   const nb = document.querySelector('#home [data-a=new]');
@@ -1460,7 +1463,7 @@ function ovOffStart() {
 
 /* ---------- vaste teksten op de startpagina ---------- */
 function staticTexts() {
-  $('aantal').textContent = { 3: 'Drie', 6: 'Zes' }[Object.keys(GAMES).length] || 'Veel';
+  $('aantal').textContent = { 3: 'Drie', 6: 'Zes', 7: 'Zeven' }[Object.keys(GAMES).length] || 'Veel';
   const ol = $('howWvo'), ov = $('howOv'), sm = document.querySelector('#home details p.small');
   const link = `<a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacybeleid</a>`;
   if (APP) {

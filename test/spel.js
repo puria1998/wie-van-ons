@@ -1,4 +1,4 @@
-/* Testversie van drie nieuwe spellen: Op dezelfde golf, Bluffen en Doorgeefspel. Staat op de testpagina en in de TestFlight-app (map nieuw/).
+/* De nieuwere spellen: Op dezelfde golf, Bluffen, Doorgeefspel en Vieze Vijf. Staan op de website en, zonder Vieze Vijf, in de TestFlight-app (map nieuw/).
    De telefoon van de host bewaart het spel en stuurt iedere speler alleen wat die mag zien (PeerJS, net als Krabbel). */
 (() => {
 'use strict';
@@ -56,16 +56,23 @@ function opmaak(v) { // alle antwoorden zien er hetzelfde uit, anders verraad je
 const SP = {
   golf: { naam: 'Op dezelfde golf', sub: 'Eén hint, waar zit het?', min: 2, uitleg: 'Eén speler ziet een doel op een schaal, bijvoorbeeld van koud naar heet, en geeft één hint. De rest zet zijn schuifje waar het volgens hen zit. In de roos is 4 punten, dichtbij 3 en in de buurt 2. De hint-gever krijgt het gemiddelde van de groep.' },
   bluf: { naam: 'Bluffen', sub: 'Verzin iets en lieg overtuigend', min: 2, uitleg: 'Je krijgt een raar weetje. Iedereen verzint een nep-antwoord dat echt klinkt. Daarna kies je welk antwoord volgens jou echt is. Goed is 2 punten, en je krijgt 1 punt voor elke speler die in jouw antwoord trapt.' },
-  door: { naam: 'Doorgeefspel', sub: 'Eén zin gaat rond en ontspoort', min: 3, uitleg: 'Iedereen schrijft een gekke zin en geeft hem door. De volgende tekent hem, die daarna raadt wat het is, en zo verder. Aan het eind zie je hoe elke zin ontspoorde en stem je op de beste.' }
+  door: { naam: 'Doorgeefspel', sub: 'Eén zin gaat rond en ontspoort', min: 3, uitleg: 'Iedereen schrijft een gekke zin en geeft hem door. De volgende tekent hem, die daarna raadt wat het is, en zo verder. Aan het eind zie je hoe elke zin ontspoorde en stem je op de beste.' },
+  vijf: { naam: 'Vieze Vijf', sub: 'Voorspel elkaars top 5, 18+', min: 2, uitleg: 'Eén speler krijgt een vraag met vijf antwoorden en zet ze op volgorde. De rest voorspelt tegelijk die volgorde. Plek 1 goed is 5 punten, plek 2 is 4, en zo verder tot 1 punt voor plek 5. Elke vraag mag je overslaan, zonder uitleg en zonder straf. Alleen voor 18 jaar en ouder.' }
 };
+if (!D.vijf) delete SP.vijf; // de 18+ vragen (vijf.js) zitten niet in de app
+/* Onderwerpen van Vieze Vijf; PIKANT zijn de onderwerpen die vooral over seks en liefde gaan. */
+const SOORT = { seks: 'Seks en fantasieën', taboe: 'Fetisjen en taboes', ex: 'Exen en vreemdgaan', nacht: 'Onenightstands', crush: 'Geheime crushes', fout: 'Foute dilemma’s', geld: 'Geld en moraal', dronk: 'Dronken acties', gene: 'Gênant', ego: 'Jaloezie en ego', biecht: 'Bekentenissen', zwart: 'Zwarte humor', vriend: 'Vriendschap', bizar: 'Bizar' };
+const PIKANT = ['seks', 'taboe', 'ex', 'nacht', 'crush'];
+const CFG = { golf: { n: 1, t: 45 }, bluf: { n: 5, t: 75 }, door: { t: 60 }, vijf: { n: 2, t: 90, m: 'alles' } };
 let S = null; // het hele spel, alleen op de telefoon van de host
 const P = id => S.players.find(p => p.id === id);
 const aan = id => { const p = P(id); return !!p && !p.off; };
 const wie = () => S.players.filter(p => !p.off).map(p => p.id);
 function fase(f, sec) { S.fase = f; S.n++; S.dur = sec || 0; S.deadline = sec ? nu() + sec * 1000 : 0; }
-function pak(k) { // steeds een nieuwe vraag of schaal, ook over meerdere spellen heen
-  let vrij = D[k].map((_, i) => i).filter(i => !S.op[k].includes(i));
-  if (!vrij.length) { S.op[k] = []; vrij = D[k].map((_, i) => i); }
+function pak(k, mag) { // steeds een nieuwe vraag of schaal, ook over meerdere spellen heen
+  const alle = D[k].map((_, i) => i).filter(i => !mag || mag(D[k][i]));
+  let vrij = alle.filter(i => !S.op[k].includes(i));
+  if (!vrij.length) { S.op[k] = S.op[k].filter(i => !alle.includes(i)); vrij = alle; }
   const i = vrij[r(vrij.length)]; S.op[k].push(i); ls.set('wvotest_op', JSON.stringify(S.op)); return i;
 }
 function titels(T, rest) { // T: [titel, uitleg, waarden per speler]
@@ -230,6 +237,52 @@ const G = {
       if (S.fase === 'stap' && !g.in[id]) return { k: 'stap', s: g.s, v: this.soort() === 'teken' ? krabbels[r(krabbels.length)]() : D.zin[r(D.zin.length)] };
       if (S.fase === 'stem' && !g.stem[id]) { const k = g.act.map((_, i) => i).filter(i => g.act[i] !== id), w = this.wending().filter(x => x.by !== id); return w.length ? { k: 'stem', a: k[r(k.length)], b: w[r(w.length)].id } : null; }
     }
+  },
+  vijf: {
+    start() { S.g = { b: 0, rd: 0, orde: [], rij: [], st: {} }; this.volgende(); },
+    volgende(note) {
+      const g = S.g;
+      do { // iedereen komt elke ronde één keer aan de beurt; wie later binnenkomt, sluit achteraan
+        if (!g.rij.length) { if (g.rd >= S.cfg.vijf.n) return this.eind(); g.rd++; if (!g.orde.length) g.orde = shuffle(wie()); g.orde.push(...wie().filter(id => !g.orde.includes(id))); g.rij = g.orde.slice(); }
+        g.wie = g.rij.shift();
+      } while (!aan(g.wie) && wie().length);
+      g.b++; g.note = note || ''; this.vraag();
+    },
+    vraag() {
+      const m = S.cfg.vijf.m; Object.assign(S.g, { q: pak('vijf', q => m === 'alles' || (m === 'pikant') === PIKANT.includes(q[0])), rk: {}, pas: {}, act: wie(), pt: null }); fase('rang', S.cfg.vijf.t);
+    },
+    act(id, a) {
+      const g = S.g;
+      if (S.fase === 'rang' && g.act.includes(id) && a.b === g.b && a.q === g.q && !g.rk[id] && !g.pas[id]) {
+        if (a.k === 'rang' && Array.isArray(a.v) && a.v.length === 5 && [0, 1, 2, 3, 4].every(i => a.v.includes(i))) { g.rk[id] = a.v.slice(); this.check(); }
+        else if (a.k === 'pas') { if (id === g.wie) { g.note = 'Die slaan we over. Nieuwe vraag!'; this.vraag(); } else { g.pas[id] = 1; this.check(); } }
+      } else if (S.fase === 'onthul' && a.k === 'door' && id === S.host) this.volgende();
+    },
+    check() {
+      const g = S.g; if (S.fase !== 'rang' || !g.rk[g.wie]) return; // is diegene even weg, dan wachten we tot de tijd om is
+      if (g.act.every(id => g.rk[id] || g.pas[id] || !aan(id))) this.onthul();
+    },
+    tijd() { if (S.fase !== 'rang') return; if (S.g.rk[S.g.wie]) this.onthul(); else this.volgende(P(S.g.wie).name + ' was niet op tijd klaar. Door naar de volgende.'); },
+    onthul() {
+      const g = S.g, echt = g.rk[g.wie], st = id => g.st[id] = g.st[id] || { k: [], b: [] }; g.pt = {};
+      for (const id in g.rk) if (id !== g.wie) { const n = echt.reduce((s, o, i) => s + (g.rk[id][i] === o ? 5 - i : 0), 0); g.pt[id] = n; if (P(id)) P(id).score += n; st(id).k.push(n); st(g.wie).b.push(n); }
+      fase('onthul');
+    },
+    eind() {
+      const k = per(S.g.st, s => gem(s.k)), b = per(S.g.st, s => gem(s.b));
+      S.uit = titels([
+        ['Kent jullie te goed', 'Weet precies wat jullie bezighoudt. Een beetje verontrustend.', k],
+        ['Dubbelleven', 'Niemand zag deze antwoorden aankomen. Wat verzwijg je nog meer?', per(b, min0)],
+        ['Open boek', 'Iedereen wist allang wat jij zou kiezen.', b],
+        ['Mensenkennis: nul', 'Kent deze groep al jaren. Zou je niet zeggen.', per(k, min0)]], { t: 'Braverik', d: 'Of gewoon heel goed in geheimen bewaren.' });
+      fase('eind');
+    },
+    klaar(id) { const g = S.g; return !g.act.includes(id) || !!(g.rk[id] || g.pas[id]); },
+    view(id) {
+      const g = S.g, q = D.vijf[g.q], o = S.fase === 'onthul';
+      return { ronde: g.b, van: g.b + g.rij.filter(aan).length + (S.cfg.vijf.n - g.rd) * wie().length, wie: g.wie, b: g.b, qi: g.q, soort: SOORT[q[0]], q: q[1], opt: q.slice(2), note: g.note, act: g.act, mijn: g.rk[id] || null, pas: !!g.pas[id], rk: o ? g.rk : null, pt: g.pt };
+    },
+    bot(id) { const g = S.g; if (S.fase === 'rang' && g.act.includes(id) && !g.rk[id] && !g.pas[id]) return { k: 'rang', b: g.b, q: g.q, v: shuffle([0, 1, 2, 3, 4]) }; }
   }
 };
 
@@ -345,7 +398,8 @@ async function maak(oud, spel) {
   if (!isHost) { say('Kamer maken lukte niet. Probeer het nog eens.'); return; }
   peer.on('connection', gast);
   const op = js(ls.get('wvotest_op')) || {};
-  S = oud || { code, host: me.id, fase: 'lobby', n: 1, dur: 0, deadline: 0, spel: SP[spel] ? spel : 'golf', cfg: { golf: { n: 1, t: 45 }, bluf: { n: 5, t: 75 }, door: { t: 60 } }, op: { golf: op.golf || [], bluf: op.bluf || [] }, weg: [], sl: {}, g: null, uit: null, players: [{ id: me.id, name: naam, av: mijnAv, score: 0 }] };
+  S = oud || { code, host: me.id, fase: 'lobby', n: 1, dur: 0, deadline: 0, spel: SP[spel] ? spel : 'golf', cfg: JSON.parse(JSON.stringify(CFG)), op: { golf: op.golf || [], bluf: op.bluf || [], vijf: op.vijf || [] }, weg: [], sl: {}, g: null, uit: null, players: [{ id: me.id, name: naam, av: mijnAv, score: 0 }] };
+  for (const k in CFG) S.cfg[k] = S.cfg[k] || { ...CFG[k] }; S.op.vijf = S.op.vijf || []; // kamer van vóór Vieze Vijf
   if (oud) { S.players.forEach(p => { p.gezien = nu(); }); if (S.deadline) S.deadline = nu() + 20000; }
   say(''); wakker(); push();
 }
@@ -426,6 +480,7 @@ function veld(ph, max, knop, stuurIt, tag) {
 }
 const laat = () => ({ nodes: [card('mint', h('h2', 'Je bent binnen!'), mut('Ze zijn al bezig. Je doet mee vanaf de volgende ronde.'))] });
 
+let volw = false; // de host heeft bevestigd dat iedereen 18+ is
 function lobby() {
   const s = SP[V.spel], c = V.cfg[V.spel], host = ikHost(), out = [];
   out.push(card('sun mid', h('div', 'Kamercode', 'mut'), h('div', V.code, 'code'), mut(APP ? 'De rest vult deze code in de app in, of doet mee via je uitnodiging.' : 'De rest opent dezelfde link en vult deze code in.'), btn('Deel de uitnodiging', deel, 'alt')));
@@ -443,9 +498,10 @@ function lobby() {
   const keuze = (t, w, o) => [h('h2', t), h('div', null, 'chips', ...o.map(([v, x]) => { const b = h('button', x, 'opt' + (c[w] === v ? ' sel' : '')); b.onclick = () => stuur({ k: 'cfg', w, v }); return b; }))];
   const sec = a => a.map(x => [x, x + ' s']);
   out.push(card('', ...(V.spel === 'golf' ? [...keuze('Hints per speler', 'n', [[1, '1'], [2, '2'], [3, '3']]), ...keuze('Tijd om te schuiven', 't', sec([30, 45, 60]))] :
+    V.spel === 'vijf' ? [...keuze('Beurten per speler', 'n', [[1, '1'], [2, '2'], [3, '3'], [5, '5']]), ...keuze('Soort vragen', 'm', [['alles', 'Alles door elkaar'], ['pikant', 'Vooral seks en liefde'], ['fout', 'Vooral foute humor']]), ...keuze('Tijd per vraag', 't', sec([60, 90, 120]))] :
     V.spel === 'bluf' ? [...keuze('Aantal vragen', 'n', [[3, '3'], [5, '5'], [8, '8'], [12, '12']]), ...keuze('Tijd om te verzinnen', 't', sec([45, 75, 120]))] : keuze('Tijd per stap', 't', sec([45, 60, 90])))));
   const n = V.players.filter(p => !p.off).length;
-  out.push(btn('Start ' + s.naam, () => stuur({ k: 'start' }), '', n < s.min)); if (n < s.min) out.push(h('p', `Je hebt minstens ${s.min} spelers nodig.`, 'mut mid'));
+  out.push(btn('Start ' + s.naam, () => { if (V.spel === 'vijf' && !volw) { if (!confirm('Dit spel is 18+. Is iedereen in deze kamer 18 jaar of ouder?')) return; volw = true; } stuur({ k: 'start' }); }, '', n < s.min)); if (n < s.min) out.push(h('p', `Je hebt minstens ${s.min} spelers nodig.`, 'mut mid'));
   out.push(h('div', null, 'foot', mini('Kamer sluiten', () => { if (confirm('De kamer sluiten voor iedereen?')) { stop(); thuis(); } }))); return { nodes: out };
 }
 function kiesAv(knop) { AV.edit({ av: mijnAv, title: 'Jouw avatar', done: av => { mijnAv = AV.save(av); if (V) stuur({ k: 'ik', av: mijnAv }); else if (knop) knop.innerHTML = AV.svg(mijnAv); } }); }
@@ -468,9 +524,9 @@ function schaal(s, { doel, zet, schuif } = {}) {
   if (doel != null) { const z = h('div', null, 'doel'); z.setAttribute('aria-label', 'Het doel'); [[-15, 6, 2, '#FFE7A0'], [-9, 5, 3, '#FFC531'], [-4, 8, 4, '#EF4B2A'], [4, 5, 3, '#FFC531'], [9, 6, 2, '#FFE7A0']].forEach(([o, w, n, c]) => { const i = h('i', n); i.style.cssText = `left:${plek(doel + o)};width:${breed(w)};background:${c}`; z.append(i); }); d.append(z); }
   d.append(h('div', null, 'polen', h('span', s[0]), h('span', s[1]))); return d;
 }
-const punt = n => h('span', n ? '+' + n : '0', 'sticker' + (n >= 4 ? ' top' : n ? '' : ' nul'));
-function punten(pt) {
-  const c = card('', h('h2', 'Punten')); [...V.players].sort((a, b) => b.score - a.score).forEach(p => c.append(h('div', null, 'row', h('div', null, 'who', avEl(p.av, 36), h('span', p.name, 'nm')), pt[p.id] != null ? punt(pt[p.id]) : null, h('b', String(p.score))))); return c;
+const punt = (n, top) => h('span', n ? '+' + n : '0', 'sticker' + (n >= (top || 4) ? ' top' : n ? '' : ' nul'));
+function punten(pt, top) {
+  const c = card('', h('h2', 'Punten')); [...V.players].sort((a, b) => b.score - a.score).forEach(p => c.append(h('div', null, 'row', h('div', null, 'who', avEl(p.av, 36), h('span', p.name, 'nm')), pt[p.id] != null ? punt(pt[p.id], top) : null, h('b', String(p.score))))); return c;
 }
 const wieEl = (id, ...k) => h('div', null, 'me', avEl(pl(id).av, 56), h('div', null, 'side', ...k));
 
@@ -554,6 +610,44 @@ const UI = {
     }
   }
 };
+// Vieze Vijf: op volgorde tikken, daarna van plek 5 naar plek 1 onthullen
+const top5 = (x, v) => { const o = h('ol', null, 'top5'); v.forEach(i => o.append(h('li', x.opt[i]))); return o; };
+const VV = { sleutel: '', keus: [] };
+UI.vijf = {
+  vraag: (x, kl) => card(kl || 'pink', h('span', x.soort, 'sticker nul'), h('div', x.q, 'quote vv')),
+  rang(x) {
+    if (!mee()) return laat();
+    const ik = V.ik === x.wie, naamW = nm(x.wie), kop1 = [tel(x, 'Beurt'), x.note ? h('p', x.note, 'hand mid') : null];
+    const wieK = h('div', null, 'me vvwie', avEl(pl(x.wie).av, 52), h('div', null, 'side', h('h2', ik ? 'Jij bent aan de beurt' : `Wat kiest ${naamW}?`), h('div', ik ? 'Zet jouw antwoorden op volgorde. Wees eerlijk.' : `Voorspel de volgorde van ${naamW}.`, 'mut')));
+    if (x.mijn || x.pas) {
+      const w = wacht(x.pas ? 'Overgeslagen' : 'Staat vast!', h('p', x.pas ? 'Geen punten, geen straf.' : ik ? 'Niks verklappen. De rest voorspelt nog.' : `Dit denk jij van ${naamW}:`), x.mijn ? top5(x, x.mijn) : null);
+      return { upd: w.upd, nodes: [...kop1, wieK, this.vraag(x), ...w.nodes].filter(Boolean) };
+    }
+    const sl = V.code + x.b + '_' + x.qi; if (VV.sleutel !== sl) { VV.sleutel = sl; VV.keus = []; } // de keuze blijft staan als het scherm ververst
+    const k = VV.keus, go = () => stuur({ k: 'rang', b: x.b, q: x.qi, v: k.slice() }), vast = btn('', go), nums = [];
+    const bs = x.opt.map((t, i) => { const n = h('span', '', 'num'), b = h('button', null, 'opt rk', n, h('span', t)); nums.push(n); b.onclick = () => { const p = k.indexOf(i); if (p >= 0) k.splice(p, 1); else k.push(i); teken(); }; return b; });
+    const teken = () => { bs.forEach((b, i) => { const p = k.indexOf(i); nums[i].textContent = p < 0 ? '' : p + 1; b.classList.toggle('sel', p >= 0); b.setAttribute('aria-pressed', p >= 0); }); vast.disabled = k.length < 5; vast.textContent = k.length < 5 ? `Nog ${5 - k.length} te gaan` : 'Vastzetten'; }; teken();
+    return { op: () => { if (k.length === 5) go(); }, nodes: [...kop1, wieK, this.vraag(x), h('p', 'Tik in volgorde, nummer 1 past het best. Nog eens tikken haalt hem weg.', 'mut mid'), ...bs, vast,
+      h('div', null, 'foot', mini(ik ? 'Liever een andere vraag' : 'Sla deze over', () => stuur({ k: 'pas', b: x.b, q: x.qi })))].filter(Boolean) };
+  },
+  onthul(x) {
+    const ik = V.ik === x.wie, naamW = nm(x.wie), echt = x.rk[x.wie], an = Object.keys(x.rk).filter(id => id !== x.wie), mijn = ik ? null : x.rk[V.ik], rijen = h('div', null, 'vvlijst');
+    const meest = o => { // waar zette de groep dit antwoord
+      const t = {}; an.forEach(id => { const p = x.rk[id].indexOf(o) + 1; t[p] = (t[p] || 0) + 1; }); const [p, n] = Object.entries(t).sort((a, b) => b[1] - a[1])[0];
+      return an.length === 1 ? `${nm(an[0])} dacht plek ${p}` : n === an.length ? `Iedereen dacht plek ${p}` : n > an.length / 2 ? `De meesten dachten plek ${p}` : 'De voorspellingen liepen uiteen';
+    };
+    echt.forEach((o, i) => {
+      const goed = an.filter(id => x.rk[id][i] === o), sub = mijn ? (mijn[i] === o ? `Goed voorspeld, +${5 - i}` : `Jij dacht plek ${mijn.indexOf(o) + 1}`) : an.length ? meest(o) : '';
+      const e = h('div', null, 'opt rk uit' + (i ? '' : ' een'), h('span', String(i + 1), 'num'), h('span', null, 'side', h('b', x.opt[o]), sub ? h('small', sub) : null), goed.length ? h('span', null, 'wies', ...goed.slice(0, 4).map(id => { const a = avEl(pl(id).av, 28); a.title = nm(id) + ' had dit goed'; return a; }), goed.length > 4 ? h('b', '+' + (goed.length - 4)) : null) : null);
+      e.style.animationDelay = (4 - i) * 1.1 + 's'; rijen.append(e);
+    });
+    const T = Object.entries(x.pt).sort((a, b) => b[1] - a[1]), alles = an.filter(id => x.pt[id] === 15), een = an.filter(id => x.rk[id][0] === echt[0]), namen = ids => lijst(ids.map(nm));
+    const zin = !an.length ? 'Niemand durfde te voorspellen.' : T[0][1] === 15 ? `${namen(alles)} ${alles.length > 1 ? 'hadden' : 'had'} alles goed. Hoe dan?` : !een.length ? `Niemand zag nummer 1 aankomen. Leg uit, ${naamW}!` : een.length === an.length && an.length > 1 ? `Iedereen wist het meteen. Je bent een open boek, ${naamW}.` : `${namen(een)} ${een.length > 1 ? 'hadden' : 'had'} de nummer 1 goed.`;
+    const na = h('div', null, 'vvna', h('p', zin, 'hand mid'), punten(x.pt, 10));
+    setTimeout(() => { if (rijen.isConnected && rijen.getBoundingClientRect().bottom > innerHeight - 8) rijen.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, 80); // plek 5 komt als eerste, onderaan
+    return { nodes: [tel(x, 'Beurt'), h('div', null, 'me vvwie', avEl(pl(x.wie).av, 52), h('div', null, 'side', h('h2', ik ? 'Jouw top 5' : `De top 5 van ${naamW}`))), this.vraag(x), rijen, na, verder(x.ronde < x.van ? 'Volgende beurt' : 'Naar de uitslag')] };
+  }
+};
 const slot = () => ikHost() ? [btn('Nog een keer', () => stuur({ k: 'start' }), 'sun'), btn('Ander spel kiezen', () => stuur({ k: 'lobby' }), 'alt')] : [h('p', 'Wachten op de host…', 'hand mid')];
 function eind() {
   const out = [h('h2', 'De uitslag')], T = [...V.players].sort((a, b) => b.score - a.score);
@@ -613,7 +707,7 @@ function start() {
     card('sun', h('div', null, 'me', a, h('div', null, 'side', h('h2', 'Jouw speler'), n)), btn('Pas je avatar aan', () => kiesAv(a), 'alt')),
     oud && nu() - oud.at < 7200000 ? card('mint', h('h2', 'Je had nog een kamer open'), btn('Ga verder in kamer ' + oud.S.code, ga(() => maak(oud.S)), 'sun')) : null,
     card('', h('h2', 'Doe mee'), mut('Heeft iemand een kamercode? Vul hem hier in.'), c, btn('Meedoen', mee1)),
-    card('sky', h('h2', 'Drie nieuwe spellen'), ...Object.values(SP).map(s => h('p', null, '', h('b', s.naam), ' · ' + s.sub)), btn('Kamer maken', ga(() => maak()), 'sun')),
+    card('sky', h('h2', SP.vijf ? 'Vier nieuwe spellen' : 'Drie nieuwe spellen'), ...Object.values(SP).map(s => h('p', null, '', h('b', s.naam), ' · ' + s.sub)), btn('Kamer maken', ga(() => maak()), 'sun')),
     h('p', 'Deze spellen zijn nieuw. Loopt er iets vast of duurt iets te lang? Onthoud welk spel en welke stap.', 'mut mid')].filter(Boolean));
   return ga;
 }

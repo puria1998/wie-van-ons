@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wie van ons?</title>
-<meta name="description" content="Zes partyspellen voor vrienden: stemmen, op volgorde zetten, tekenen, bluffen en raden. Meedoen met een spelcode, zonder account.">
+<meta name="description" content="Zeven partyspellen voor vrienden: stemmen, op volgorde zetten, tekenen, bluffen en raden. Meedoen met een spelcode, zonder account.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FFF6E6">
 <link rel="icon" href="icoon.svg">
 <link rel="preload" href="krabbel/fonts/erica-one.ttf" as="font" type="font/ttf" crossorigin>
 <style>
-/* Huisstijl van alle zes spellen: papier met stippen, dikke inktlijnen, stiftkleuren.
+/* Huisstijl van alle spellen: papier met stippen, dikke inktlijnen, stiftkleuren.
    Koppen: Erica One, tekst: Outfit, accenten: handschrift. Zelfde stijl als krabbel/ en test/. */
 @font-face{font-family:"Erica One";src:url(krabbel/fonts/erica-one.ttf) format("truetype");font-display:swap}
 @font-face{font-family:"Outfit";font-weight:400 600;src:url(krabbel/fonts/outfit-regular.ttf) format("truetype");font-display:swap}
@@ -91,6 +91,7 @@ body.ingame .tagline{display:none}
 .gtx b{display:block;font:400 19px/1.15 var(--disp)}
 .gtx small{display:block;color:var(--mut);font-weight:500;font-size:15px;line-height:1.25;margin-top:3px}
 .gprice{flex:none;font-weight:800;font-size:13px;border:2.5px solid var(--ink);border-radius:99px;padding:1px 9px;background:var(--mint);white-space:nowrap;transform:rotate(-3deg)}
+.gprice.vol{background:#FF7EB9}
 .gprice.paid{background:#fff;transform:none}
 .gtile[aria-pressed=true]{background:var(--sun)}
 .gtile[aria-pressed=true] small{color:var(--ink)}
@@ -101,7 +102,7 @@ ol{padding-left:22px;margin:10px 0}
 ol li{margin:6px 0}
 </style>
 <div id="hero"></div>
-<p class="intro"><span id="aantal">Zes</span> partyspellen over elkaar. Kies een spel, deel de code en ontdek wat je vrienden écht van je vinden.</p>
+<p class="intro"><span id="aantal">Zeven</span> partyspellen over elkaar. Kies een spel, deel de code en ontdek wat je vrienden écht van je vinden.</p>
 <div class="card sun">
 <div class="me"><button class="av" data-a="avopen" id="meAv" aria-label="Pas je avatar aan"></button><div class="side"><label for="name">Jouw speler</label><input class="in" id="name" maxlength="16" autocomplete="nickname" placeholder="Je naam"></div></div>
 <button class="btn alt" data-a="avopen">Maak je avatar</button>
@@ -146,7 +147,7 @@ ol li{margin:6px 0}
 <li>Om de beurt teken je een geheim woord. De rest raadt zo snel mogelijk wat het is.</li>
 <li>Hoe sneller je raadt, hoe meer punten. Wie goed tekent, scoort ook.</li>
 </ol>
-<p class="small">Niemand heeft een account nodig. Het spel loopt via een gratis openbare server; alleen namen, avatars, stemmen en eigen stellingen gaan daarheen, en die worden na twee dagen gewist. Bij Krabbel, Op dezelfde golf, Bluffen en Doorgeefspel gaan namen, avatars, tekeningen en antwoorden als het kan rechtstreeks naar de andere spelers; een gratis verbindingsdienst (PeerJS) brengt de telefoons met elkaar in contact. Drink met mate: water of fris telt ook.</p>
+<p class="small">Niemand heeft een account nodig. Het spel loopt via een gratis openbare server; alleen namen, avatars, stemmen en eigen stellingen gaan daarheen, en die worden na twee dagen gewist. Bij Krabbel, Op dezelfde golf, Bluffen, Doorgeefspel en Vieze Vijf gaan namen, avatars, tekeningen en antwoorden als het kan rechtstreeks naar de andere spelers; een gratis verbindingsdienst (PeerJS) brengt de telefoons met elkaar in contact. Drink met mate: water of fris telt ook.</p>
 </details>
 </div>
 </section>
@@ -325,6 +326,6 @@ ol li{margin:6px 0}
 
 <script src="krabbel/avatar.js?v=2"></script>
 <script src="questions.js?v=12"></script>
-<script src="game.js?v=18"></script>
+<script src="game.js?v=19"></script>
 </body>
 </html>
